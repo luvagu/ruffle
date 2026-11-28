@@ -658,6 +658,8 @@
       statusReady: (n, o) => `${n === 1 ? "1 boleto" : `${n} boletos`} en el sorteo. Todo listo para el ${o} premio.`,
       statusReadyOne: n => `${n} boletos en el sorteo. Todo listo para sortear.`,
       statusTooFew: n => n === 1 ? "Debe haber al menos 1 boleto en el sorteo. Marca boletos como vendidos." : `Debe haber al menos ${n} boletos en el sorteo. Marca más boletos como vendidos.`,
+      statusSoldCount: n => `${n} boletos en el sorteo.`,
+      statusCloseSales: "Cierra la venta para sortear.",
       statusWins: (who, o, prize) => `¡El boleto ${who} gana el ${o} premio${prize ? `: ${prize}` : ""}!`,
       statusWinsOne: (who, prize) => `¡El boleto ${who} gana${prize ? `: ${prize}` : ""}!`,
       statusAllDone: n => `¡Ya están los ${n} ganadores!`,
@@ -758,6 +760,8 @@
       statusReady: (n, o) => `${n === 1 ? "1 ticket" : `${n} tickets`} in the draw. Ready for the ${o} prize.`,
       statusReadyOne: n => `${n} tickets in the draw. Ready to draw.`,
       statusTooFew: n => n === 1 ? "At least 1 ticket must be in the draw. Mark tickets as sold." : `At least ${n} tickets must be in the draw. Mark more tickets as sold.`,
+      statusSoldCount: n => `${n === 1 ? "1 ticket" : `${n} tickets`} in the draw.`,
+      statusCloseSales: "Close sales to draw.",
       statusWins: (who, o, prize) => `Ticket ${who} wins the ${o} prize${prize ? `: ${prize}` : ""}!`,
       statusWinsOne: (who, prize) => `Ticket ${who} wins${prize ? `: ${prize}` : ""}!`,
       statusAllDone: n => `That’s all ${n} winners!`,
@@ -985,7 +989,7 @@
   const started = () => spinning || state.winners.length > 0 || state.voided.length > 0;
   const isDone = () => state.winners.length >= WINNERS;
   const tooFew = () => !started() && soldCount() < WINNERS;
-  const canDraw = () => !spinning && !isDone() && !tooFew() && eligible().length > 0;
+  const canDraw = () => state.salesClosed && !spinning && !isDone() && !tooFew() && eligible().length > 0;
   const busy = () => spinning || auto !== null;
   function nextPrize() {
     for (let i = 0; i < WINNERS; i++) {
@@ -1103,10 +1107,13 @@
         ? t("statusWinsOne", withBuyer(last.ticket), prizeName(last.prize))
         : t("statusWins", withBuyer(last.ticket), ord(last.prize), prizeName(last.prize)));
       if (isDone() && WINNERS > 1) parts.push(t("statusAllDone", WINNERS));
-    } else {
+    } else if (state.salesClosed) {
       parts.push(WINNERS === 1 ? t("statusReadyOne", soldCount()) : t("statusReady", soldCount(), ord(next)));
+    } else {
+      parts.push(t("statusSoldCount", soldCount()));
     }
     if (!isDone() && started() && !eligible().length) parts.push(t("statusExhausted"));
+    else if (!isDone() && !state.salesClosed) parts.push(t("statusCloseSales"));
     return parts.join(" ");
   }
 
