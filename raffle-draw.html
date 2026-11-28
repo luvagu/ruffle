@@ -87,14 +87,34 @@
   .tool:disabled { opacity: .45; cursor: not-allowed; }
   .tool svg { width: 1.15em; height: 1.15em; flex: none; }
   .tool.danger:hover:not(:disabled) { border-color: var(--pink); color: var(--pink); }
-  /* phones: two equal columns; an odd last button (no full screen on iPhone) fills its row */
+  .tool.menu-btn { display: none; }
+
+  /* Phones: icon buttons in the header, the other options in a side panel */
   @media (max-width: 560px) {
-    header .tools { width: 100%; }
-    header .tool {
-      flex: 1 1 calc(50% - .25rem); justify-content: center; min-width: 0; min-height: 2.75rem;
-      padding: .4rem .6rem; font-size: .9rem; line-height: 1.2;
-    }
+    header { flex-wrap: nowrap; }
+    h1 { min-width: 0; overflow-wrap: anywhere; }
+    header .tools { flex: none; flex-wrap: nowrap; }
+    header .tool { width: 2.75rem; height: 2.75rem; padding: 0; justify-content: center; }
+    header .tool svg { width: 1.35rem; height: 1.35rem; }
+    header .tool span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+    .tool.menu-btn { display: inline-flex; }
   }
+  dialog.drawer {
+    margin: 0 0 0 auto; width: min(19rem, 85%); max-width: none; height: 100%; height: 100svh; max-height: none;
+    border-radius: 18px 0 0 18px;
+    padding: calc(1rem + env(safe-area-inset-top, 0px)) 1rem calc(1rem + env(safe-area-inset-bottom, 0px));
+  }
+  .drawer-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 1.25rem; }
+  .drawer-head h3 { margin: 0; }
+  .drawer-head .tool { width: 2.75rem; height: 2.75rem; padding: 0; justify-content: center; }
+  .drawer-list { display: grid; gap: .75rem; }
+  .drawer-list .tool { min-height: 3rem; padding-inline: 1.1rem; }
+  @media (prefers-reduced-motion: no-preference) {
+    dialog.drawer[open] { animation: drawer-in .22s ease-out; }
+    dialog.drawer.closing { animation: drawer-out .18s ease-in forwards; }
+  }
+  @keyframes drawer-in { from { translate: 100% 0; } }
+  @keyframes drawer-out { to { translate: 100% 0; } }
 
   /* Layout */
   main {
@@ -366,7 +386,7 @@
 <body>
 <header>
   <h1 id="title" contenteditable="true" spellcheck="false" data-i18n-label="titleLabel">Sorteo</h1>
-  <div class="tools">
+  <div class="tools" id="tools">
     <button type="button" class="tool" id="muteBtn" aria-pressed="false">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4V5z"/><path class="wave" d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/><path class="x" d="m22 9-6 6M16 9l6 6" style="display:none"/></svg>
       <span></span>
@@ -376,12 +396,15 @@
       <span data-i18n="settings">Ajustes</span>
     </button>
     <button type="button" class="tool" id="fsBtn">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3"/></svg>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="enter" d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3"/><path class="exit" d="M8 3v3a2 2 0 0 1-2 2H3M21 8h-3a2 2 0 0 1-2-2V3M3 16h3a2 2 0 0 1 2 2v3M16 21v-3a2 2 0 0 1 2-2h3" style="display:none"/></svg>
       <span></span>
     </button>
     <button type="button" class="tool danger" id="resetBtn">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
       <span data-i18n="reset">Reiniciar sorteo</span>
+    </button>
+    <button type="button" class="tool menu-btn" id="menuBtn" data-i18n-label="menu" aria-haspopup="dialog" aria-expanded="false" aria-controls="menuDialog">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
     </button>
   </div>
 </header>
@@ -458,6 +481,16 @@
   <span data-i18n="footSaved"></span>
 </footer>
 <p class="warn" id="storageWarn" role="alert" data-i18n="storageWarn" hidden></p>
+
+<dialog id="menuDialog" class="drawer" aria-labelledby="menuHead">
+  <div class="drawer-head">
+    <h3 id="menuHead" data-i18n="menu"></h3>
+    <button type="button" class="tool" id="menuClose" data-i18n-label="menuClose">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+    </button>
+  </div>
+  <div class="drawer-list" id="menuList"></div>
+</dialog>
 
 <dialog id="resetDialog" aria-labelledby="resetHead">
   <div class="dialog-body">
@@ -574,7 +607,7 @@
       defaultTitle: "Sorteo", titleLabel: "Nombre del evento, haz clic para editarlo",
       soundOn: "Sonido activado", soundOff: "Sonido desactivado", settings: "Ajustes",
       fullscreen: "Pantalla completa", exitFullscreen: "Salir de pantalla completa", reset: "Reiniciar sorteo",
-      stageLabel: "Sorteo",
+      stageLabel: "Sorteo", menu: "Menú", menuClose: "Cerrar menú",
       drawNth: o => `Sortear ${o} premio`, drawOne: "Sortear ganador", drawing: "Sorteando…",
       allDrawnBtn: n => n === 1 ? "Ganador sorteado" : `${n} ganadores sorteados`,
       autoStart: "Iniciar sorteo automático", autoCancel: "Cancelar sorteo automático",
@@ -646,7 +679,7 @@
       defaultTitle: "Raffle draw", titleLabel: "Event name, click to edit",
       soundOn: "Sound on", soundOff: "Sound off", settings: "Settings",
       fullscreen: "Full screen", exitFullscreen: "Exit full screen", reset: "Reset raffle",
-      stageLabel: "Draw",
+      stageLabel: "Draw", menu: "Menu", menuClose: "Close menu",
       drawNth: o => `Draw ${o} prize`, drawOne: "Draw the winner", drawing: "Drawing…",
       allDrawnBtn: n => n === 1 ? "Winner drawn" : `All ${n} winners drawn`,
       autoStart: "Start auto draw", autoCancel: "Cancel auto draw",
@@ -732,7 +765,7 @@
   ["title", "strip", "marquee", "drawBtn", "autoStart", "autoPanel", "countdown", "autoCancel", "status", "redrawBtn",
     "winnersHead", "stubs", "exportRow", "copyBtn", "csvBtn", "count", "hint", "bulk", "allSold", "allUnsold", "range",
     "rangeSold", "rangeUnsold", "rangeError", "grid", "legendVoid", "namesBtn", "salesBtn", "storageWarn", "muteBtn", "settingsBtn",
-    "fsBtn", "resetBtn", "confetti", "resetDialog", "resetMsg", "resetTicketsUnsold", "resetNames", "resetCancel",
+    "fsBtn", "resetBtn", "tools", "menuBtn", "menuDialog", "menuClose", "menuList", "confetti", "resetDialog", "resetMsg", "resetTicketsUnsold", "resetNames", "resetCancel",
     "resetConfirm", "redrawDialog", "redrawMsg", "redrawCancel", "redrawConfirm", "namesDialog", "namesText",
     "namesError", "namesCancel", "namesSave", "settingsDialog", "settingsNote", "setLang", "setTickets", "setWinners",
     "setOrder", "setSpin", "setAutoSecs", "setAuto", "prizeFields", "settingsError", "settingsDefaults",
@@ -1067,6 +1100,8 @@
     els.muteBtn.querySelector(".wave").style.display = state.muted ? "none" : "";
     els.muteBtn.querySelector(".x").style.display = state.muted ? "" : "none";
     els.fsBtn.querySelector("span").textContent = t(document.fullscreenElement ? "exitFullscreen" : "fullscreen");
+    els.fsBtn.querySelector(".enter").style.display = document.fullscreenElement ? "none" : "";
+    els.fsBtn.querySelector(".exit").style.display = document.fullscreenElement ? "" : "none";
     document.title = displayTitle();
     if (document.activeElement !== els.title) setText(els.title, displayTitle());
   }
@@ -1341,7 +1376,7 @@
   }
   els.fsBtn.addEventListener("click", toggleFs);
   document.addEventListener("fullscreenchange", render);
-  if (!document.documentElement.requestFullscreen) els.fsBtn.hidden = true;
+  if (!document.fullscreenEnabled || !document.documentElement.requestFullscreen) els.fsBtn.hidden = true;
 
   /* ---------- Dialogs ---------- */
   // Buttons are wired directly (no form submission), so the dialogs work even inside
@@ -1355,7 +1390,9 @@
   function closeModal(dialog) {
     if (typeof dialog.close === "function" && dialog.open) dialog.close();
     dialog.removeAttribute("open");
-    (opener && !opener.hidden ? opener : els.drawBtn).focus();
+    // a button inside the closed side panel can't take focus, so hand it to the menu button
+    const back = els.menuDialog.contains(opener) ? els.menuBtn : opener;
+    (back && !back.hidden ? back : els.drawBtn).focus();
   }
   function wireDialog(dialog, cancelBtn, closeOnBackdrop) {
     cancelBtn.addEventListener("click", () => closeModal(dialog));
@@ -1373,6 +1410,46 @@
   wireDialog(els.redrawDialog, els.redrawCancel, true);
   wireDialog(els.namesDialog, els.namesCancel, false); // a stray click must not discard typed names
   wireDialog(els.settingsDialog, els.settingsCancel, false);
+
+  /* ---------- Side panel menu (phones) ---------- */
+  const phone = window.matchMedia("(max-width: 560px)");
+  let menuTimer = 0;
+  function openMenu() {
+    els.menuDialog.showModal();
+    els.menuBtn.setAttribute("aria-expanded", "true");
+    els.menuClose.focus();
+  }
+  function closeMenu(animate = true) {
+    if (!els.menuDialog.open) return;
+    clearTimeout(menuTimer);
+    const finish = () => {
+      els.menuDialog.classList.remove("closing");
+      els.menuDialog.close();
+      els.menuBtn.setAttribute("aria-expanded", "false");
+    };
+    if (!animate || reduceMotion) return finish();
+    els.menuDialog.classList.add("closing");
+    menuTimer = setTimeout(() => { finish(); els.menuBtn.focus(); }, 180);
+  }
+  // The same buttons serve both layouts: they move between the header and the panel.
+  function placeTools() {
+    if (phone.matches) return els.menuList.append(els.muteBtn, els.settingsBtn, els.resetBtn);
+    closeMenu(false);
+    els.fsBtn.before(els.muteBtn, els.settingsBtn);
+    els.menuBtn.before(els.resetBtn);
+  }
+  phone.addEventListener("change", placeTools);
+  els.menuBtn.addEventListener("click", openMenu);
+  els.menuClose.addEventListener("click", () => closeMenu());
+  els.menuDialog.addEventListener("cancel", e => { e.preventDefault(); closeMenu(); });
+  els.menuDialog.addEventListener("keydown", e => { if (e.key === "Escape") { e.preventDefault(); closeMenu(); } });
+  els.menuDialog.addEventListener("click", e => {
+    if (e.target === els.menuDialog && e.clientX < els.menuDialog.getBoundingClientRect().left) closeMenu();
+  });
+  // Settings and reset open their own dialog, so the panel gets out of the way first (capture phase).
+  els.menuList.addEventListener("click", e => {
+    if (e.target.closest("#settingsBtn, #resetBtn")) closeMenu(false);
+  }, true);
 
   /* ---------- Reset with confirmation ---------- */
   els.resetBtn.addEventListener("click", () => {
@@ -1610,6 +1687,7 @@
   state.excluded = new Set(allTickets()); // a new raffle starts with every ticket unsold
   load(); // saved sales, if any, replace that
   save(); // writes back migrated data and commits a pick interrupted mid-spin
+  placeTools();
   applyLanguage();
   buildGrid();
   buildStubs();
