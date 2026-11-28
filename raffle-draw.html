@@ -87,6 +87,14 @@
   .tool:disabled { opacity: .45; cursor: not-allowed; }
   .tool svg { width: 1.15em; height: 1.15em; flex: none; }
   .tool.danger:hover:not(:disabled) { border-color: var(--pink); color: var(--pink); }
+  /* phones: two equal columns; an odd last button (no full screen on iPhone) fills its row */
+  @media (max-width: 560px) {
+    header .tools { width: 100%; }
+    header .tool {
+      flex: 1 1 calc(50% - .25rem); justify-content: center; min-width: 0; min-height: 2.75rem;
+      padding: .4rem .6rem; font-size: .9rem; line-height: 1.2;
+    }
+  }
 
   /* Layout */
   main {
@@ -457,8 +465,8 @@
     <p id="resetMsg"></p>
     <fieldset>
       <legend data-i18n="tickets"></legend>
-      <label class="check"><input type="radio" name="resetTickets" id="resetTicketsKeep" value="keep" checked> <span data-i18n="resetTicketsKeep"></span></label>
-      <label class="check"><input type="radio" name="resetTickets" id="resetTicketsUnsold" value="unsold"> <span data-i18n="resetTicketsUnsold"></span></label>
+      <label class="check"><input type="radio" name="resetTickets" id="resetTicketsUnsold" value="unsold" checked> <span data-i18n="resetTicketsUnsold"></span></label>
+      <label class="check"><input type="radio" name="resetTickets" id="resetTicketsKeep" value="keep"> <span data-i18n="resetTicketsKeep"></span></label>
       <label class="check"><input type="radio" name="resetTickets" id="resetTicketsSold" value="sold"> <span data-i18n="resetTicketsSold"></span></label>
     </fieldset>
     <label class="check"><input type="checkbox" id="resetNames"> <span data-i18n="resetNames"></span></label>
@@ -724,7 +732,7 @@
   ["title", "strip", "marquee", "drawBtn", "autoStart", "autoPanel", "countdown", "autoCancel", "status", "redrawBtn",
     "winnersHead", "stubs", "exportRow", "copyBtn", "csvBtn", "count", "hint", "bulk", "allSold", "allUnsold", "range",
     "rangeSold", "rangeUnsold", "rangeError", "grid", "legendVoid", "namesBtn", "salesBtn", "storageWarn", "muteBtn", "settingsBtn",
-    "fsBtn", "resetBtn", "confetti", "resetDialog", "resetMsg", "resetTicketsKeep", "resetNames", "resetCancel",
+    "fsBtn", "resetBtn", "confetti", "resetDialog", "resetMsg", "resetTicketsUnsold", "resetNames", "resetCancel",
     "resetConfirm", "redrawDialog", "redrawMsg", "redrawCancel", "redrawConfirm", "namesDialog", "namesText",
     "namesError", "namesCancel", "namesSave", "settingsDialog", "settingsNote", "setLang", "setTickets", "setWinners",
     "setOrder", "setSpin", "setAutoSecs", "setAuto", "prizeFields", "settingsError", "settingsDefaults",
@@ -1369,7 +1377,7 @@
   /* ---------- Reset with confirmation ---------- */
   els.resetBtn.addEventListener("click", () => {
     if (busy()) return;
-    els.resetTicketsKeep.checked = true;
+    els.resetTicketsUnsold.checked = true;
     els.resetNames.checked = false;
     const drawn = [...state.winners, ...state.voided].map(w => w.ticket);
     els.resetMsg.textContent = drawn.length ? t("resetMsgSome", drawn.join(", ")) : t("resetMsgNone");
@@ -1486,6 +1494,7 @@
     if (err) { els.settingsError.textContent = err; return; }
 
     const countChanged = total !== TOTAL;
+    for (let n = TOTAL + 1; n <= total; n++) state.excluded.add(n); // added tickets start unsold
     TOTAL = total; WINNERS = winners;
     if (!locked) state.order = els.setOrder.value === "last" ? "last" : "first";
     state.lang = els.setLang.value === "en" ? "en" : "es";
@@ -1598,7 +1607,8 @@
   });
 
   /* ---------- Start ---------- */
-  load();
+  state.excluded = new Set(allTickets()); // a new raffle starts with every ticket unsold
+  load(); // saved sales, if any, replace that
   save(); // writes back migrated data and commits a pick interrupted mid-spin
   applyLanguage();
   buildGrid();

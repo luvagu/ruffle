@@ -19,7 +19,7 @@ A live raffle draw that runs in the browser, in Spanish (default) or English. Th
 
 1. Open the [live demo](https://luvagu.github.io/ruffle/), or download `raffle-draw.html` and open it in your browser.
 2. In **Ajustes** (Settings), choose the language, the number of tickets and winners, and any other options.
-3. Mark the unsold tickets. All tickets start as sold.
+3. Mark the sold tickets, one by one, by range or all at once. All tickets start as unsold, and the draw stays disabled until at least as many tickets as winners are sold.
 4. Press **Cerrar venta** (Close sales).
 5. Press **Sortear** (Draw), or start the auto draw if you enabled it.
 6. Copy or download the results.
@@ -37,6 +37,7 @@ Settings, ticket status, buyer names and results are saved in your browser's loc
 - A refresh keeps your progress, including a winner picked while the reel was still spinning.
 - Data does not move between browsers or devices. The downloaded file and the live demo each keep their own.
 - Use one tab at a time: two open tabs overwrite each other's data.
+- **Reiniciar sorteo** (Reset raffle) marks every ticket unsold unless you choose to keep the sales or mark them all sold.
 - Clearing the browser's site data erases the raffle, so export the results when you finish.
 
 ## Fairness
