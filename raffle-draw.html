@@ -516,6 +516,17 @@
   </div>
 </dialog>
 
+<dialog id="closeSalesDialog" aria-labelledby="closeSalesHead" aria-describedby="closeSalesMsg">
+  <div class="dialog-body">
+    <h3 id="closeSalesHead" data-i18n="closeSalesHead"></h3>
+    <p id="closeSalesMsg"></p>
+    <div class="dialog-actions">
+      <button type="button" class="tool" id="closeSalesCancel" data-i18n="cancel"></button>
+      <button type="button" class="tool btn-confirm" id="closeSalesConfirm" data-i18n="closeSales"></button>
+    </div>
+  </div>
+</dialog>
+
 <dialog id="lockDialog" aria-labelledby="lockHead" aria-describedby="lockMsg">
   <div class="dialog-body">
     <h3 id="lockHead" data-i18n="lockHead"></h3>
@@ -697,8 +708,10 @@
       copied: "Resultados copiados.", copyFailed: "No se pudo copiar. Usa «Descargar CSV».",
       tickets: "Boletos", inDraw: n => `${n} en el sorteo`,
       hintOpen: "Antes del primer sorteo, haz clic en un boleto para marcarlo como vendido o no vendido.",
+      closeSalesHead: "¿Cerrar la venta?",
+      closeSalesMsg: n => `Boletos vendidos: ${n}. Se bloquea el tablero, se ocultan las herramientas de venta y se activa el sorteo. Puedes reabrir la venta mientras no empiece el primer sorteo. Después, para vender más tendrás que reiniciar el sorteo.`,
       lockHead: "Venta bloqueada", lockOk: "Entendido",
-      lockMsg: "El sorteo ya empezó, así que los boletos no vendidos ya no se pueden vender. Aún puedes editar los nombres de los boletos vendidos. Para vender más, reinicia el sorteo: se borran los ganadores, así que guarda antes una copia en «Datos» si la necesitas.",
+      lockMsg: "El sorteo ya empezó, así que los boletos no vendidos ya no se pueden vender. Aún puedes editar los nombres de los boletos vendidos que no hayan salido en el sorteo. Para vender más, reinicia el sorteo: se borran los ganadores, así que guarda antes una copia en «Datos» si la necesitas.",
       cellBlocked: n => `Boleto ${n}, no vendido y bloqueado`,
       tipBlocked: n => `El boleto ${n} no se vendió. Está bloqueado porque el sorteo ya empezó.`,
       legendBlocked: "No vendido (bloqueado)",
@@ -708,8 +721,11 @@
       legendIn: "Vendido", legendUnsold: "No vendido", legendWinner: "Ganador", legendVoid: "Anulado",
       namesBtn: "Nombres de compradores", closeSales: "Cerrar venta", reopenSales: "Reabrir venta",
       namesNoteOpen: "Una línea por comprador: uno o varios números y el nombre, por ejemplo «1,4,7 Luis». Al guardar, esos boletos quedan vendidos y no se pueden marcar como no vendidos mientras tengan nombre. Si el nombre empieza por un número o un signo, pon dos puntos: «12: 2.º B».",
-      namesNoteLocked: "Una línea por comprador: uno o varios números y el nombre, por ejemplo «1,4,7 Luis». El tablero está bloqueado, así que no se pueden añadir boletos no vendidos. Si el nombre empieza por un número o un signo, pon dos puntos: «12: 2.º B».",
+      namesNoteLocked: "Una línea por comprador: uno o varios números y el nombre, por ejemplo «1,4,7 Luis». El tablero está bloqueado, así que no se pueden añadir boletos no vendidos ni cambiar los nombres de los boletos ganadores o anulados. Si el nombre empieza por un número o un signo, pon dos puntos: «12: 2.º B».",
       namesUnsold: (l, n) => `Línea ${l}: el boleto ${n} no está vendido y el tablero está bloqueado.`,
+      namesDrawnChanged: (l, n, name) => `Línea ${l}: el boleto ${n} ya salió en el sorteo, así que su nombre debe seguir siendo «${name}».`,
+      namesDrawnUnnamed: (l, n) => `Línea ${l}: el boleto ${n} salió en el sorteo sin nombre, así que no se le puede añadir uno.`,
+      namesDrawnMissing: (n, line) => `El boleto ${n} ya salió en el sorteo, así que no se puede quitar su nombre. Mantén esta línea: ${line}`,
       namedLocked: (n, name) => `El boleto ${n} es de ${name}. Quítalo de «Nombres de compradores» para marcarlo como no vendido.`,
       namesBadLine: l => `Línea ${l}: escribe uno o varios números de boleto y el nombre, por ejemplo: 1,4,7 Luis.`,
       namesBadTicket: (l, n, max) => `Línea ${l}: el boleto ${n} no vale; debe estar entre 1 y ${max}.`,
@@ -803,8 +819,10 @@
       copied: "Results copied.", copyFailed: "Couldn’t copy. Use “Download CSV” instead.",
       tickets: "Tickets", inDraw: n => `${n} in the draw`,
       hintOpen: "Before the first draw, click a ticket to mark it sold or unsold.",
+      closeSalesHead: "Close ticket sales?",
+      closeSalesMsg: n => `Tickets sold: ${n}. The ticket board locks, the sales tools are hidden and the draw becomes available. You can reopen sales until the first draw starts. After that, selling more means resetting the raffle.`,
       lockHead: "Sales are locked", lockOk: "Got it",
-      lockMsg: "The draw has started, so unsold tickets can no longer be sold. You can still edit the buyer names of sold tickets. To sell more, reset the raffle: this erases the winners, so save a copy from “Data” first if you need one.",
+      lockMsg: "The draw has started, so unsold tickets can no longer be sold. You can still edit the buyer names of sold tickets that haven’t been drawn. To sell more, reset the raffle: this erases the winners, so save a copy from “Data” first if you need one.",
       cellBlocked: n => `Ticket ${n}, unsold and locked`,
       tipBlocked: n => `Ticket ${n} wasn’t sold. It’s locked because the draw has started.`,
       legendBlocked: "Unsold (locked)",
@@ -814,8 +832,11 @@
       legendIn: "Sold", legendUnsold: "Unsold", legendWinner: "Winner", legendVoid: "Voided",
       namesBtn: "Buyer names", closeSales: "Close sales", reopenSales: "Reopen sales",
       namesNoteOpen: "One line per buyer: one or more numbers, then the name, for example “1,4,7 Luis”. Saving marks those tickets as sold, and they can’t be marked unsold while they have a name. If a name starts with a number or symbol, add a colon: “12: 2nd B”.",
-      namesNoteLocked: "One line per buyer: one or more numbers, then the name, for example “1,4,7 Luis”. The board is locked, so unsold tickets can’t be added. If a name starts with a number or symbol, add a colon: “12: 2nd B”.",
+      namesNoteLocked: "One line per buyer: one or more numbers, then the name, for example “1,4,7 Luis”. The board is locked, so unsold tickets can’t be added, and the names of winning and voided tickets can’t change. If a name starts with a number or symbol, add a colon: “12: 2nd B”.",
       namesUnsold: (l, n) => `Line ${l}: ticket ${n} is unsold and the board is locked.`,
+      namesDrawnChanged: (l, n, name) => `Line ${l}: ticket ${n} has been drawn, so its name must stay “${name}”.`,
+      namesDrawnUnnamed: (l, n) => `Line ${l}: ticket ${n} was drawn without a name, so one can’t be added.`,
+      namesDrawnMissing: (n, line) => `Ticket ${n} has been drawn, so its name can’t be removed. Keep this line: ${line}`,
       namedLocked: (n, name) => `Ticket ${n} belongs to ${name}. Remove it from “Buyer names” to mark it unsold.`,
       namesBadLine: l => `Line ${l}: enter one or more ticket numbers, then the name, for example: 1,4,7 Luis.`,
       namesBadTicket: (l, n, max) => `Line ${l}: ticket ${n} isn’t valid; it must be from 1 to ${max}.`,
@@ -895,7 +916,7 @@
   const $ = id => document.getElementById(id);
   const els = {};
   ["title", "strip", "marquee", "drawBtn", "autoStart", "autoPanel", "countdown", "autoCancel", "status", "redrawBtn",
-    "winnersHead", "stubs", "exportRow", "copyBtn", "csvBtn", "count", "hint", "lockDialog", "lockReset", "lockOk", "cellTip", "grid", "boardMsg", "legendEx", "legendExSwatch", "legendVoid", "namesBtn", "salesBtn",
+    "winnersHead", "stubs", "exportRow", "copyBtn", "csvBtn", "count", "hint", "closeSalesDialog", "closeSalesMsg", "closeSalesCancel", "closeSalesConfirm", "lockDialog", "lockReset", "lockOk", "cellTip", "grid", "boardMsg", "legendEx", "legendExSwatch", "legendVoid", "namesBtn", "salesBtn",
     "dataBtn", "dataDialog", "dataMain", "dataTxt", "dataJson", "dataCopy", "dataDownload", "dataChoose", "dataFile", "dataText",
     "dataMsg", "dataClose", "dataImport", "dataConfirm", "compareBody", "confirmBackup", "confirmReplace", "confirmCancel",
     "namesNote", "storageWarn", "muteBtn", "settingsBtn",
@@ -1098,10 +1119,20 @@
     if (busy()) return;
     // once the draw has started, reopening only explains why it can't be done
     if (started()) return openModal(els.lockDialog, els.salesBtn, els.lockOk);
-    if (!state.salesClosed && tooFew()) return;
-    state.salesClosed = !state.salesClosed;
+    if (state.salesClosed) {
+      state.salesClosed = false;
+      return changed();
+    }
+    if (tooFew()) return;
+    els.closeSalesMsg.textContent = t("closeSalesMsg", soldCount());
+    openModal(els.closeSalesDialog, els.salesBtn, els.closeSalesCancel);
+  });
+  els.closeSalesConfirm.addEventListener("click", () => {
+    if (busy() || started() || tooFew()) return closeModal(els.closeSalesDialog);
+    state.salesClosed = true;
     changed();
-    if (state.salesClosed) els.drawBtn.focus(); // so Space draws rather than reopening sales
+    opener = els.drawBtn; // so Space draws rather than reopening sales
+    closeModal(els.closeSalesDialog);
   });
 
   /* ---------- Tooltip on locked tickets ---------- */
@@ -1611,6 +1642,7 @@
   }
   wireDialog(els.resetDialog, els.resetCancel, true);
   wireDialog(els.redrawDialog, els.redrawCancel, true);
+  wireDialog(els.closeSalesDialog, els.closeSalesCancel, true);
   wireDialog(els.lockDialog, els.lockOk, true);
   wireDialog(els.namesDialog, els.namesCancel, false); // a stray click must not discard typed names
   wireDialog(els.settingsDialog, els.settingsCancel, false);
@@ -1766,6 +1798,14 @@
       // a locked board can't sell a ticket, so it can't get a new buyer unless it is already sold
       const n = Object.keys(names).map(Number).find(n => state.excluded.has(n) && !state.names[n]);
       if (n) error = t("namesUnsold", at[n], n);
+    }
+    if (!error) {
+      // whoever held a ticket when it was drawn still holds it, whether it won or was voided
+      const owner = n => cleanName(state.names[n] || "");
+      const moved = [...state.winners, ...state.voided].map(w => w.ticket).find(n => (names[n] || "") !== owner(n));
+      if (moved) error = !owner(moved) ? t("namesDrawnUnnamed", at[moved], moved)
+        : names[moved] ? t("namesDrawnChanged", at[moved], moved, owner(moved))
+        : t("namesDrawnMissing", moved, buyerLine({ tickets: [moved], name: owner(moved) }));
     }
     if (error) { els.namesError.textContent = error; els.namesText.focus(); return; }
     state.names = names;

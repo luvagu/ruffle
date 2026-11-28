@@ -8,8 +8,8 @@ A live raffle draw that runs in the browser, in Spanish (default) or English. Th
 
 - **Tickets and winners:** 100 tickets and 5 winners by default; configurable from 2 to 1,000 tickets and 1 to 25 winners. No ticket can win twice.
 - **Ticket sales:** click tickets to mark them sold or unsold, or enter buyer names, one line per buyer with one or more numbers (`12 Ana Pérez`, `1,4,7 Luis`). Saving the names marks those tickets sold, and invalid or repeated numbers are rejected. A ticket with a name can't be marked unsold until you remove it from the list. For a name that starts with a number or symbol, add a colon (`12: 2nd B`).
-- **Close sales:** hide the sales tools and lock the board while you run the draw. Neither the draw nor the auto draw can start until sales are closed, and sales can be reopened until the first draw.
-- **Locked sales:** once the draw starts, sales can't be reopened. Pressing **Reopen sales** opens a popup that explains why and offers a reset, and unsold tickets are striped with a tooltip. Buyer names of sold tickets stay editable.
+- **Close sales:** after you confirm in a popup that explains the effect, hide the sales tools and lock the board while you run the draw. Neither the draw nor the auto draw can start until sales are closed, and sales can be reopened until the first draw.
+- **Locked sales:** once the draw starts, sales can't be reopened. Pressing **Reopen sales** opens a popup that explains why and offers a reset, and unsold tickets are striped with a tooltip. Buyer names of sold tickets stay editable, except on winning and voided tickets, whose names can't be added, changed or removed.
 - **The draw:** spinning reel with sound and confetti, a spin time of 3 to 20 seconds, and 1st prize first or grand prize last.
 - **Auto draw:** draws the next winner after a pause of 3 to 300 seconds, with a cancel button.
 - **Absent winners:** void the last winner and draw that prize again. The voided ticket stays on record.
@@ -22,7 +22,7 @@ A live raffle draw that runs in the browser, in Spanish (default) or English. Th
 1. Open the [live demo](https://luvagu.github.io/ruffle/), or download `raffle-draw.html` and open it in your browser.
 2. In **Ajustes** (Settings), choose the language, the number of tickets and winners, and any other options.
 3. Mark the sold tickets by clicking them, or enter them with their buyers in **Nombres de compradores** (Buyer names). All tickets start as unsold, and the draw stays disabled until at least as many tickets as winners are sold.
-4. Press **Cerrar venta** (Close sales). Drawing stays disabled until you do.
+4. Press **Cerrar venta** (Close sales) and confirm. Drawing stays disabled until you do.
 5. Press **Sortear** (Draw), or start the auto draw if you enabled it.
 6. Copy or download the results.
 
