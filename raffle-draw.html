@@ -17,6 +17,8 @@
     --muted: #574E85;
     --line: #CDBFF4;
     --cell: #F7F3FF;
+    --sold: #4B32C3;
+    --sold-ink: #FFFFFF;
     --excluded: #B3AAD6;
     --gold: #FFC83D;
     --gold-ink: #8A5A00;
@@ -40,6 +42,8 @@
       --muted: #B6ABE8;
       --line: #3A2C8C;
       --cell: #291D72;
+      --sold: #8C7BFF;
+      --sold-ink: #120A3D;
       --excluded: #463C86;
       --gold: #FFC83D;
       --gold-ink: #FFC83D;
@@ -258,18 +262,18 @@
   .grid { display: grid; gap: 4px; }
   .cell {
     position: relative; aspect-ratio: 1;
-    border: 1.5px solid var(--line); border-radius: 6px;
-    background: var(--cell);
+    border: 1.5px solid var(--sold); border-radius: 6px;
+    background: var(--sold); color: var(--sold-ink);
     font-weight: 600; font-size: clamp(.7rem, 1vw, .95rem);
     font-variant-numeric: tabular-nums;
     display: grid; place-items: center; padding: 0; cursor: pointer;
   }
   .grid.locked .cell { cursor: default; }
   .grid:not(.locked) .cell:hover { border-color: var(--ink); }
-  .cell.excluded {
-    background: transparent; color: var(--excluded); border-style: dashed;
-    text-decoration: line-through;
-  }
+  .grid:not(.locked) .cell.held { cursor: not-allowed; }
+  .board-msg { margin: .6rem 0 0; color: var(--pink); font-weight: 600; font-size: .9rem; line-height: 1.4; }
+  .board-msg:empty { margin: 0; }
+  .cell.excluded { background: var(--panel); border-color: var(--line); color: var(--muted); }
   .cell.drawn { background: var(--gold); border-color: var(--gold); color: #1C1150; font-weight: 800; }
   .cell.drawn::after {
     content: attr(data-rank); position: absolute; top: -7px; right: -6px;
@@ -280,23 +284,15 @@
   @keyframes flash { 0% { transform: scale(1.6); box-shadow: 0 0 0 8px #FFC83D66; } 100% { transform: scale(1); box-shadow: 0 0 0 0 transparent; } }
   .legend { display: flex; gap: 1rem; flex-wrap: wrap; margin-top: .8rem; font-size: .88rem; color: var(--muted); }
   .legend span { display: inline-flex; align-items: center; gap: .4rem; }
-  .legend i { width: 14px; height: 14px; border-radius: 4px; border: 1.5px solid var(--line); background: var(--cell); }
-  .legend i.ex { background: transparent; border-style: dashed; }
+  .legend i { width: 14px; height: 14px; border-radius: 4px; border: 1.5px solid var(--sold); background: var(--sold); }
+  .legend i.ex { background: var(--panel); border-color: var(--line); }
   .legend i.dr { background: var(--gold); border-color: var(--gold); }
   .link-btn { background: none; border: none; padding: 0; color: var(--pink); font-weight: 600; cursor: pointer; text-decoration: underline; font-size: .9rem; }
   .link-btn[hidden] { display: none; }
   .cell.voided { background: transparent; border: 2px dashed var(--pink); color: var(--pink); text-decoration: line-through; }
   .legend i.vd { background: transparent; border: 2px dashed var(--pink); }
-  .bulk { display: grid; gap: .5rem; margin-bottom: .8rem; }
   .row { display: flex; gap: .5rem; flex-wrap: wrap; align-items: center; }
-  .bulk .tool, .board-actions .tool, .export .tool { font-size: .88rem; padding: .35rem .75rem; }
-  .bulk label { font-weight: 600; font-size: .9rem; }
-  .bulk input {
-    flex: 1 1 8rem; min-width: 0; font: inherit; padding: .35rem .6rem; border-radius: 10px;
-    border: 2px solid var(--line); background: var(--panel); color: var(--ink);
-  }
-  .bulk .field-error { margin: 0 !important; }
-  .bulk .field-error:empty { display: none; }
+  .board-actions .tool, .export .tool { font-size: .88rem; padding: .35rem .75rem; }
   .board-actions { margin-top: .8rem; }
   .export { margin-top: .9rem; }
   .warn { color: var(--pink); font-weight: 600; text-align: center; margin: 0; padding: 0 1rem 1rem; }
@@ -374,6 +370,16 @@
   dialog fieldset { border: none; padding: 0; margin: 0 0 .5rem; min-width: 0; }
   dialog legend { font-weight: 800; padding: 0; margin-bottom: .6rem; }
 
+  /* Export and import */
+  dialog .formats .row { gap: 1.5rem; }
+  #dataDialog fieldset { margin-bottom: 1rem; }
+  #dataDialog textarea { min-height: 8rem; margin-top: .6rem; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: .85rem; }
+  dialog p.data-msg { color: var(--ink); font-weight: 600; min-height: 1.2em; margin: 0 0 .75rem; }
+  dialog p.data-msg.error { color: var(--pink); }
+  .compare { width: 100%; border-collapse: collapse; margin-bottom: 1.25rem; font-size: .95rem; }
+  .compare th, .compare td { text-align: left; vertical-align: top; padding: .35rem .4rem; border-bottom: 1.5px solid var(--line); overflow-wrap: anywhere; }
+  .compare th { color: var(--muted); font-weight: 600; }
+
   #confetti { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 50; }
   .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
@@ -448,20 +454,8 @@
       <span class="count" id="count"></span>
     </div>
     <p class="hint" id="hint"></p>
-    <div class="bulk" id="bulk">
-      <div class="row">
-        <button type="button" class="tool" id="allSold" data-i18n="allSold"></button>
-        <button type="button" class="tool" id="allUnsold" data-i18n="allUnsold"></button>
-      </div>
-      <label for="range" data-i18n="rangeLabel"></label>
-      <div class="row">
-        <input type="text" id="range" autocomplete="off" placeholder="1-40, 55" aria-describedby="rangeError">
-        <button type="button" class="tool" id="rangeSold" data-i18n="rangeSold"></button>
-        <button type="button" class="tool" id="rangeUnsold" data-i18n="rangeUnsold"></button>
-      </div>
-      <p class="field-error" id="rangeError" role="alert"></p>
-    </div>
     <div class="grid" id="grid" role="group"></div>
+    <p class="board-msg" id="boardMsg" role="status"></p>
     <div class="legend">
       <span><i></i><span data-i18n="legendIn"></span></span>
       <span><i class="ex"></i><span data-i18n="legendUnsold"></span></span>
@@ -471,6 +465,7 @@
     <div class="row board-actions">
       <button type="button" class="tool" id="namesBtn" data-i18n="namesBtn"></button>
       <button type="button" class="tool" id="salesBtn"></button>
+      <button type="button" class="tool" id="dataBtn" data-i18n="dataBtn" aria-haspopup="dialog"></button>
     </div>
   </section>
 </main>
@@ -498,8 +493,8 @@
     <p id="resetMsg"></p>
     <fieldset>
       <legend data-i18n="tickets"></legend>
-      <label class="check"><input type="radio" name="resetTickets" id="resetTicketsUnsold" value="unsold" checked> <span data-i18n="resetTicketsUnsold"></span></label>
-      <label class="check"><input type="radio" name="resetTickets" id="resetTicketsKeep" value="keep"> <span data-i18n="resetTicketsKeep"></span></label>
+      <label class="check"><input type="radio" name="resetTickets" id="resetTicketsKeep" value="keep" checked> <span data-i18n="resetTicketsKeep"></span></label>
+      <label class="check"><input type="radio" name="resetTickets" id="resetTicketsUnsold" value="unsold"> <span data-i18n="resetTicketsUnsold"></span></label>
       <label class="check"><input type="radio" name="resetTickets" id="resetTicketsSold" value="sold"> <span data-i18n="resetTicketsSold"></span></label>
     </fieldset>
     <label class="check"><input type="checkbox" id="resetNames"> <span data-i18n="resetNames"></span></label>
@@ -524,12 +519,58 @@
 <dialog id="namesDialog" class="wide-dialog" aria-labelledby="namesHead">
   <div class="dialog-body">
     <h3 id="namesHead" data-i18n="namesBtn"></h3>
-    <p id="namesNote" data-i18n="namesNote"></p>
-    <textarea id="namesText" aria-labelledby="namesHead" aria-describedby="namesNote namesError" spellcheck="false" placeholder="12 Ana Pérez"></textarea>
+    <p id="namesNote"></p>
+    <textarea id="namesText" aria-labelledby="namesHead" aria-describedby="namesNote namesError" spellcheck="false" placeholder="12 Ana Pérez&#10;1,4,7 Luis"></textarea>
     <p class="field-error" id="namesError" role="alert"></p>
     <div class="dialog-actions">
       <button type="button" class="tool" id="namesCancel" data-i18n="cancel"></button>
       <button type="button" class="tool btn-confirm" id="namesSave" data-i18n="save"></button>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="dataDialog" class="wide-dialog" aria-labelledby="dataHead">
+  <div class="dialog-body" id="dataMain">
+    <h3 id="dataHead" data-i18n="dataHead"></h3>
+    <p data-i18n="dataNote"></p>
+    <fieldset class="formats">
+      <legend data-i18n="formatLabel"></legend>
+      <div class="row">
+        <label class="check"><input type="radio" name="dataFormat" id="dataTxt" value="txt" checked> <span>TXT</span></label>
+        <label class="check"><input type="radio" name="dataFormat" id="dataJson" value="json"> <span>JSON</span></label>
+      </div>
+    </fieldset>
+    <fieldset>
+      <legend data-i18n="exportHead"></legend>
+      <div class="row">
+        <button type="button" class="tool" id="dataCopy" data-i18n="dataCopy"></button>
+        <button type="button" class="tool" id="dataDownload" data-i18n="download"></button>
+      </div>
+    </fieldset>
+    <fieldset>
+      <legend data-i18n="importHead"></legend>
+      <button type="button" class="tool" id="dataChoose" data-i18n="chooseFile"></button>
+      <input type="file" id="dataFile" accept=".txt,.json,text/plain,application/json" hidden>
+      <textarea id="dataText" spellcheck="false" aria-describedby="dataMsg" data-i18n-label="importText" data-i18n-placeholder="importPlaceholder"></textarea>
+    </fieldset>
+    <p class="data-msg" id="dataMsg" role="status"></p>
+    <div class="dialog-actions">
+      <button type="button" class="tool" id="dataClose" data-i18n="close"></button>
+      <button type="button" class="tool btn-confirm" id="dataImport" data-i18n="importBtn"></button>
+    </div>
+  </div>
+  <div class="dialog-body" id="dataConfirm" hidden>
+    <h3 id="confirmHead" data-i18n="confirmHead"></h3>
+    <p id="confirmMsg" data-i18n="confirmMsg"></p>
+    <table class="compare">
+      <thead><tr><td></td><th scope="col" data-i18n="colNow"></th><th scope="col" data-i18n="colNew"></th></tr></thead>
+      <tbody id="compareBody"></tbody>
+    </table>
+    <!-- Cancel sits where Import was, so a double click can't replace anything -->
+    <div class="dialog-actions">
+      <button type="button" class="link-btn" id="confirmBackup" data-i18n="confirmBackup"></button>
+      <button type="button" class="tool btn-confirm" id="confirmReplace" data-i18n="confirmReplace"></button>
+      <button type="button" class="tool" id="confirmCancel" data-i18n="cancel" aria-describedby="confirmMsg"></button>
     </div>
   </div>
 </dialog>
@@ -632,18 +673,46 @@
       tickets: "Boletos", inDraw: n => `${n} en el sorteo`,
       hintOpen: "Antes del primer sorteo, haz clic en un boleto para marcarlo como vendido o no vendido.",
       hintLocked: "El tablero se bloquea al empezar a sortear. Los boletos dorados han ganado.",
-      allSold: "Marcar todos vendidos", allUnsold: "Marcar todos no vendidos",
-      rangeLabel: "Marcar por rango", rangeSold: "Vendidos", rangeUnsold: "No vendidos",
-      rangeError: n => `Escribe números o rangos del 1 al ${n}, por ejemplo: 1-40, 55.`,
       gridLabel: n => `Boletos del 1 al ${n}`,
       cellWin: (n, o) => `Boleto ${n}, ganador del ${o} premio`, cellUnsold: n => `Boleto ${n}, no vendido`,
-      cellIn: n => `Boleto ${n}, en el sorteo`, cellVoid: n => `Boleto ${n}, anulado`,
-      legendIn: "En el sorteo", legendUnsold: "No vendido", legendWinner: "Ganador", legendVoid: "Anulado",
+      cellIn: n => `Boleto ${n}, vendido`, cellVoid: n => `Boleto ${n}, anulado`,
+      legendIn: "Vendido", legendUnsold: "No vendido", legendWinner: "Ganador", legendVoid: "Anulado",
       namesBtn: "Nombres de compradores", closeSales: "Cerrar venta", reopenSales: "Reabrir venta",
-      namesNote: "Una línea por boleto: número y nombre. Los nombres se guardan en este navegador y se incluyen al exportar. No cambian si un boleto está vendido.",
-      namesBadLine: l => `Línea ${l}: escribe el número del boleto y el nombre.`,
-      namesBadTicket: (l, n) => `Línea ${l}: el boleto debe estar entre 1 y ${n}.`,
+      namesNoteOpen: "Una línea por comprador: uno o varios números y el nombre, por ejemplo «1,4,7 Luis». Al guardar, esos boletos quedan vendidos y no se pueden marcar como no vendidos mientras tengan nombre. Si el nombre empieza por un número o un signo, pon dos puntos: «12: 2.º B».",
+      namesNoteLocked: "Una línea por comprador: uno o varios números y el nombre, por ejemplo «1,4,7 Luis». El tablero está bloqueado, así que no se pueden añadir boletos no vendidos. Si el nombre empieza por un número o un signo, pon dos puntos: «12: 2.º B».",
+      namesUnsold: (l, n) => `Línea ${l}: el boleto ${n} no está vendido y el tablero está bloqueado.`,
+      namedLocked: (n, name) => `El boleto ${n} es de ${name}. Quítalo de «Nombres de compradores» para marcarlo como no vendido.`,
+      namesBadLine: l => `Línea ${l}: escribe uno o varios números de boleto y el nombre, por ejemplo: 1,4,7 Luis.`,
+      namesBadTicket: (l, n, max) => `Línea ${l}: el boleto ${n} no vale; debe estar entre 1 y ${max}.`,
       namesDuplicate: (l, n) => `Línea ${l}: el boleto ${n} está repetido.`,
+      dataBtn: "Datos", dataHead: "Exportar e importar datos",
+      dataNote: "La exportación incluye ajustes, boletos vendidos, compradores y resultados.",
+      formatLabel: "Formato", exportHead: "Exportar", dataCopy: "Copiar al portapapeles", download: "Descargar",
+      importHead: "Importar", chooseFile: "Elegir archivo", importText: "Datos para importar",
+      importPlaceholder: "O pega aquí los datos exportados (TXT o JSON)", importBtn: "Importar", close: "Cerrar",
+      dataCopied: "Datos copiados.", dataCopyFailed: "No se pudo copiar. Usa «Descargar».",
+      fileLoaded: name => `Archivo «${name}» cargado. Pulsa «Importar».`,
+      confirmHead: "¿Reemplazar los datos?",
+      confirmMsg: "Los datos actuales se sustituirán por los importados. Esto no se puede deshacer.",
+      confirmBackup: "Descargar copia de seguridad", confirmReplace: "Reemplazar datos",
+      colNow: "Ahora", colNew: "Importado", rowNamed: "Boletos con nombre", rowSold: "Vendidos",
+      rowPrizes: "Premios", rowDrawn: "Ganadores sorteados", rowVoided: "Anulados",
+      imported: "Datos importados.",
+      atLine: l => `Línea ${l}: `,
+      impEmpty: "Elige un archivo o pega los datos exportados.",
+      impFileRead: "No se pudo leer el archivo.", impFileBig: "El archivo es demasiado grande.",
+      impNotData: "Esto no es una exportación de este sorteo.",
+      impBadJson: "El JSON no es válido.", impVersion: "Esta versión de los datos no es compatible.",
+      impBadLine: "No se entiende esta línea.", impBadField: f => `Falta «${f}» o no es válido.`,
+      impBadTicket: (n, max) => `El boleto ${n} no vale; debe estar entre 1 y ${max}.`,
+      impDupTicket: n => `El boleto ${n} está repetido.`,
+      impBadPrize: (p, max) => `El premio ${p} no vale; debe estar entre 1 y ${max}.`,
+      impDupPrize: p => `El premio ${p} está repetido.`,
+      impDupResult: n => `El boleto ${n} aparece dos veces en los resultados.`,
+      impUnsoldResult: n => `El boleto ${n} figura en los resultados, así que debe estar vendido.`,
+      impUnsoldName: n => `El boleto ${n} tiene comprador, así que debe estar vendido.`,
+      impHasName: n => `El boleto ${n} figura como vendido sin nombre, pero tiene comprador.`,
+      impBadTime: "La fecha no es válida.",
       footKeys: "Teclado:", kbdSpace: "Espacio", footDraw: "sortea el siguiente ganador",
       footSound: "activa o desactiva el sonido", footFull: "cambia a pantalla completa",
       footSaved: "El progreso se guarda en este navegador, así que al recargar no se pierden los ganadores.",
@@ -704,18 +773,46 @@
       tickets: "Tickets", inDraw: n => `${n} in the draw`,
       hintOpen: "Before the first draw, click a ticket to mark it sold or unsold.",
       hintLocked: "The board is locked once drawing starts. Gold tickets have won.",
-      allSold: "Mark all sold", allUnsold: "Mark all unsold",
-      rangeLabel: "Mark by range", rangeSold: "Sold", rangeUnsold: "Unsold",
-      rangeError: n => `Enter numbers or ranges from 1 to ${n}, for example: 1-40, 55.`,
       gridLabel: n => `Tickets 1 to ${n}`,
       cellWin: (n, o) => `Ticket ${n}, ${o} prize winner`, cellUnsold: n => `Ticket ${n}, unsold`,
-      cellIn: n => `Ticket ${n}, in the draw`, cellVoid: n => `Ticket ${n}, voided`,
-      legendIn: "In the draw", legendUnsold: "Unsold", legendWinner: "Winner", legendVoid: "Voided",
+      cellIn: n => `Ticket ${n}, sold`, cellVoid: n => `Ticket ${n}, voided`,
+      legendIn: "Sold", legendUnsold: "Unsold", legendWinner: "Winner", legendVoid: "Voided",
       namesBtn: "Buyer names", closeSales: "Close sales", reopenSales: "Reopen sales",
-      namesNote: "One line per ticket: number, then name. Names are saved in this browser and included in exports. They don’t change whether a ticket is sold.",
-      namesBadLine: l => `Line ${l}: enter the ticket number and the name.`,
-      namesBadTicket: (l, n) => `Line ${l}: the ticket must be from 1 to ${n}.`,
+      namesNoteOpen: "One line per buyer: one or more numbers, then the name, for example “1,4,7 Luis”. Saving marks those tickets as sold, and they can’t be marked unsold while they have a name. If a name starts with a number or symbol, add a colon: “12: 2nd B”.",
+      namesNoteLocked: "One line per buyer: one or more numbers, then the name, for example “1,4,7 Luis”. The board is locked, so unsold tickets can’t be added. If a name starts with a number or symbol, add a colon: “12: 2nd B”.",
+      namesUnsold: (l, n) => `Line ${l}: ticket ${n} is unsold and the board is locked.`,
+      namedLocked: (n, name) => `Ticket ${n} belongs to ${name}. Remove it from “Buyer names” to mark it unsold.`,
+      namesBadLine: l => `Line ${l}: enter one or more ticket numbers, then the name, for example: 1,4,7 Luis.`,
+      namesBadTicket: (l, n, max) => `Line ${l}: ticket ${n} isn’t valid; it must be from 1 to ${max}.`,
       namesDuplicate: (l, n) => `Line ${l}: ticket ${n} is listed twice.`,
+      dataBtn: "Data", dataHead: "Export and import data",
+      dataNote: "An export holds the settings, sold tickets, buyer names and results.",
+      formatLabel: "Format", exportHead: "Export", dataCopy: "Copy to clipboard", download: "Download",
+      importHead: "Import", chooseFile: "Choose file", importText: "Data to import",
+      importPlaceholder: "Or paste exported data here (TXT or JSON)", importBtn: "Import", close: "Close",
+      dataCopied: "Data copied.", dataCopyFailed: "Couldn’t copy. Use “Download” instead.",
+      fileLoaded: name => `Loaded “${name}”. Press “Import”.`,
+      confirmHead: "Replace the data?",
+      confirmMsg: "The current data will be replaced with the imported data. This can’t be undone.",
+      confirmBackup: "Download backup", confirmReplace: "Replace data",
+      colNow: "Now", colNew: "Imported", rowNamed: "Tickets with a name", rowSold: "Sold",
+      rowPrizes: "Prizes", rowDrawn: "Winners drawn", rowVoided: "Voided",
+      imported: "Data imported.",
+      atLine: l => `Line ${l}: `,
+      impEmpty: "Choose a file or paste the exported data first.",
+      impFileRead: "The file couldn’t be read.", impFileBig: "The file is too large.",
+      impNotData: "This isn’t an export from this raffle app.",
+      impBadJson: "The JSON isn’t valid.", impVersion: "This data version isn’t supported.",
+      impBadLine: "This line can’t be read.", impBadField: f => `“${f}” is missing or invalid.`,
+      impBadTicket: (n, max) => `Ticket ${n} isn’t valid; it must be from 1 to ${max}.`,
+      impDupTicket: n => `Ticket ${n} is listed twice.`,
+      impBadPrize: (p, max) => `Prize ${p} isn’t valid; it must be from 1 to ${max}.`,
+      impDupPrize: p => `Prize ${p} is listed twice.`,
+      impDupResult: n => `Ticket ${n} appears twice in the results.`,
+      impUnsoldResult: n => `Ticket ${n} is in the results, so it must be sold.`,
+      impUnsoldName: n => `Ticket ${n} has a buyer, so it must be sold.`,
+      impHasName: n => `Ticket ${n} is listed as sold without a name, but has a buyer.`,
+      impBadTime: "The date and time isn’t valid.",
       footKeys: "Keyboard:", kbdSpace: "Space", footDraw: "draws the next winner",
       footSound: "toggles sound", footFull: "toggles full screen",
       footSaved: "Progress is saved in this browser, so a refresh won’t lose the winners.",
@@ -763,9 +860,11 @@
   const $ = id => document.getElementById(id);
   const els = {};
   ["title", "strip", "marquee", "drawBtn", "autoStart", "autoPanel", "countdown", "autoCancel", "status", "redrawBtn",
-    "winnersHead", "stubs", "exportRow", "copyBtn", "csvBtn", "count", "hint", "bulk", "allSold", "allUnsold", "range",
-    "rangeSold", "rangeUnsold", "rangeError", "grid", "legendVoid", "namesBtn", "salesBtn", "storageWarn", "muteBtn", "settingsBtn",
-    "fsBtn", "resetBtn", "tools", "menuBtn", "menuDialog", "menuClose", "menuList", "confetti", "resetDialog", "resetMsg", "resetTicketsUnsold", "resetNames", "resetCancel",
+    "winnersHead", "stubs", "exportRow", "copyBtn", "csvBtn", "count", "hint", "grid", "boardMsg", "legendVoid", "namesBtn", "salesBtn",
+    "dataBtn", "dataDialog", "dataMain", "dataTxt", "dataJson", "dataCopy", "dataDownload", "dataChoose", "dataFile", "dataText",
+    "dataMsg", "dataClose", "dataImport", "dataConfirm", "compareBody", "confirmBackup", "confirmReplace", "confirmCancel",
+    "namesNote", "storageWarn", "muteBtn", "settingsBtn",
+    "fsBtn", "resetBtn", "tools", "menuBtn", "menuDialog", "menuClose", "menuList", "confetti", "resetDialog", "resetMsg", "resetTicketsKeep", "resetTicketsUnsold", "resetNames", "resetCancel",
     "resetConfirm", "redrawDialog", "redrawMsg", "redrawCancel", "redrawConfirm", "namesDialog", "namesText",
     "namesError", "namesCancel", "namesSave", "settingsDialog", "settingsNote", "setLang", "setTickets", "setWinners",
     "setOrder", "setSpin", "setAutoSecs", "setAuto", "prizeFields", "settingsError", "settingsDefaults",
@@ -788,15 +887,17 @@
   let auto = null;  // { timer, deadline } while an auto draw is running
   let notice = "";  // one-off message shown (and announced) in the status line
 
+  const snapshot = () => ({
+    v: 2, title: state.title, lang: state.lang, muted: state.muted,
+    total: TOTAL, winnersCount: WINNERS, order: state.order, spinSecs: state.spinSecs,
+    autoOn: state.autoOn, autoSecs: state.autoSecs,
+    excluded: [...state.excluded], salesClosed: state.salesClosed, winners: state.winners, voided: state.voided, pending: state.pending,
+    prizes: state.prizes, names: state.names
+  });
+
   function save() {
     try {
-      localStorage.setItem(STORE_KEY, JSON.stringify({
-        v: 2, title: state.title, lang: state.lang, muted: state.muted,
-        total: TOTAL, winnersCount: WINNERS, order: state.order, spinSecs: state.spinSecs,
-        autoOn: state.autoOn, autoSecs: state.autoSecs,
-        excluded: [...state.excluded], salesClosed: state.salesClosed, winners: state.winners, voided: state.voided, pending: state.pending,
-        prizes: state.prizes, names: state.names
-      }));
+      localStorage.setItem(STORE_KEY, JSON.stringify(snapshot()));
       els.storageWarn.hidden = true;
     } catch (e) { els.storageWarn.hidden = false; /* the draw still works, it just won't survive a refresh */ }
   }
@@ -810,8 +911,11 @@
       if (!raw) return;
       d = JSON.parse(raw);
     } catch (e) { return; /* ignore corrupt or unavailable storage */ }
-    if (!d || typeof d !== "object") return;
+    if (d && typeof d === "object") applyData(d);
+  }
 
+  // Takes data in the saved shape, from storage or from an import, and keeps only what is valid.
+  function applyData(d) {
     if (intIn(d.total, MIN_TOTAL, MAX_TOTAL)) TOTAL = d.total;
     const maxWinners = Math.min(MAX_WINNERS, TOTAL - 1);
     WINNERS = intIn(d.winnersCount, 1, maxWinners) ? d.winnersCount : Math.min(DEFAULTS.winners, maxWinners);
@@ -852,7 +956,11 @@
       }
     }
     addWinner(d.pending); // the page was closed or refreshed mid-spin: that pick stands
+    // Once a draw has results, changing sales would change who is in it, so older data is left alone.
+    if (!state.winners.length && !state.voided.length) sellNamed();
   }
+  // A ticket with a buyer's name counts as sold.
+  const sellNamed = () => Object.keys(state.names).forEach(n => state.excluded.delete(Number(n)));
 
   /* ---------- Cryptographically strong, unbiased random integer in [0, n) ---------- */
   function secureInt(n) {
@@ -932,44 +1040,22 @@
     document.querySelector(".reel-window").classList.toggle("wide", TOTAL >= 1000);
   }
   const boardLocked = () => state.salesClosed || started() || auto !== null;
+  // a repeated message needs to differ, or screen readers stay quiet
+  const say = (node, text) => { node.textContent = text && node.textContent === text ? `${text}\u00A0` : text; };
+  const isHeld = n => !!state.names[n] && !state.excluded.has(n); // sold to a named buyer
   function toggleExcluded(n) {
     if (boardLocked()) return;
+    if (isHeld(n)) {
+      say(els.boardMsg, t("namedLocked", n, state.names[n]));
+      els.boardMsg.scrollIntoView({ block: "nearest" });
+      return;
+    }
     state.excluded.has(n) ? state.excluded.delete(n) : state.excluded.add(n);
     changed();
   }
-  function changed() { notice = ""; save(); render(); }
+  function changed() { notice = ""; els.boardMsg.textContent = ""; save(); render(); }
 
-  /* ---------- Bulk and range marking ---------- */
-  function markTickets(numbers, sold) {
-    if (boardLocked()) return;
-    numbers.forEach(n => sold ? state.excluded.delete(n) : state.excluded.add(n));
-    changed();
-  }
   const allTickets = () => Array.from({ length: TOTAL }, (_, i) => i + 1);
-  function parseRange(text) {
-    const out = [];
-    const parts = text.split(/[,;]/).map(s => s.trim()).filter(Boolean);
-    for (const part of parts) {
-      const m = part.match(/^(\d+)(?:\s*[-–—]\s*(\d+))?$/);
-      if (!m) return null;
-      const a = Number(m[1]), b = m[2] === undefined ? a : Number(m[2]);
-      if (!intIn(a, 1, TOTAL) || !intIn(b, 1, TOTAL)) return null;
-      for (let n = Math.min(a, b); n <= Math.max(a, b); n++) out.push(n);
-    }
-    return out.length ? out : null;
-  }
-  function applyRange(sold) {
-    const numbers = parseRange(els.range.value);
-    els.range.setAttribute("aria-invalid", numbers ? "false" : "true");
-    els.rangeError.textContent = numbers ? "" : t("rangeError", TOTAL);
-    if (!numbers) return els.range.focus();
-    els.range.value = "";
-    markTickets(numbers, sold);
-  }
-  els.allSold.addEventListener("click", () => markTickets(allTickets(), true));
-  els.allUnsold.addEventListener("click", () => markTickets(allTickets(), false));
-  els.rangeSold.addEventListener("click", () => applyRange(true));
-  els.rangeUnsold.addEventListener("click", () => applyRange(false));
   els.salesBtn.addEventListener("click", () => {
     if (busy() || (!state.salesClosed && tooFew())) return;
     state.salesClosed = !state.salesClosed;
@@ -1044,7 +1130,10 @@
       const name = state.names[n];
       c.setAttribute("aria-label", name ? `${label}, ${name}` : label);
       if (name) c.title = name; else c.removeAttribute("title");
-      if (!locked) c.setAttribute("aria-pressed", ex ? "true" : "false"); else c.removeAttribute("aria-pressed");
+      if (!locked) c.setAttribute("aria-pressed", ex ? "false" : "true"); else c.removeAttribute("aria-pressed");
+      const held = !locked && isHeld(n);
+      c.classList.toggle("held", held);
+      if (held) c.setAttribute("aria-disabled", "true"); else c.removeAttribute("aria-disabled");
       c.tabIndex = locked ? -1 : 0;
     }
     if (locked) els.grid.firstChild.tabIndex = 0;
@@ -1070,10 +1159,7 @@
 
     els.count.textContent = t("inDraw", soldCount() - state.voided.length);
     els.hint.textContent = t(locked ? "hintLocked" : "hintOpen");
-    els.bulk.hidden = locked;
-    if (locked) els.rangeError.textContent = "";
-    els.allSold.disabled = state.excluded.size === 0;
-    els.allUnsold.disabled = state.excluded.size === TOTAL;
+    if (locked) els.boardMsg.textContent = "";
     els.legendVoid.hidden = state.voided.length === 0;
     els.hint.hidden = els.namesBtn.hidden = state.salesClosed;
     els.salesBtn.textContent = t(state.salesClosed ? "reopenSales" : "closeSales");
@@ -1090,7 +1176,7 @@
     els.autoPanel.hidden = auto === null;
     updateCountdown();
     els.redrawBtn.hidden = busy() || state.winners.length === 0;
-    els.settingsBtn.disabled = els.resetBtn.disabled = els.namesBtn.disabled = busy();
+    els.settingsBtn.disabled = els.resetBtn.disabled = els.namesBtn.disabled = els.dataBtn.disabled = busy();
 
     els.status.classList.toggle("win", !spinning && state.winners.length > 0 && !voidAwaitingRedraw());
     setText(els.status, [notice, statusText()].filter(Boolean).join(" "));
@@ -1110,7 +1196,8 @@
     document.documentElement.lang = state.lang;
     document.querySelectorAll("[data-i18n]").forEach(n => { n.textContent = t(n.dataset.i18n); });
     document.querySelectorAll("[data-i18n-label]").forEach(n => n.setAttribute("aria-label", t(n.dataset.i18nLabel)));
-    els.rangeError.textContent = "";
+    document.querySelectorAll("[data-i18n-placeholder]").forEach(n => { n.placeholder = t(n.dataset.i18nPlaceholder); });
+    els.boardMsg.textContent = "";
   }
 
   /* ---------- Reel ---------- */
@@ -1394,11 +1481,11 @@
     const back = els.menuDialog.contains(opener) ? els.menuBtn : opener;
     (back && !back.hidden ? back : els.drawBtn).focus();
   }
-  function wireDialog(dialog, cancelBtn, closeOnBackdrop) {
+  function wireDialog(dialog, cancelBtn, closeOnBackdrop, onEscape = () => closeModal(dialog)) {
     cancelBtn.addEventListener("click", () => closeModal(dialog));
     // Escape key closes it
-    dialog.addEventListener("cancel", e => { e.preventDefault(); closeModal(dialog); });
-    dialog.addEventListener("keydown", e => { if (e.key === "Escape") { e.preventDefault(); closeModal(dialog); } });
+    dialog.addEventListener("cancel", e => { e.preventDefault(); onEscape(); });
+    dialog.addEventListener("keydown", e => { if (e.key === "Escape") { e.preventDefault(); onEscape(); } });
     // Clicking the dimmed backdrop (outside the box) closes it
     if (closeOnBackdrop) dialog.addEventListener("click", e => {
       if (e.target !== dialog) return;
@@ -1452,10 +1539,20 @@
   }, true);
 
   /* ---------- Reset with confirmation ---------- */
+  let clearNamesChosen = false;
+  // Unsold tickets can't keep a buyer, so "mark all unsold" always clears the names.
+  function syncResetNames() {
+    const forced = els.resetTicketsUnsold.checked;
+    els.resetNames.disabled = forced;
+    els.resetNames.checked = forced || clearNamesChosen;
+  }
+  els.resetNames.addEventListener("change", () => { clearNamesChosen = els.resetNames.checked; });
+  els.resetDialog.querySelectorAll('input[name="resetTickets"]').forEach(r => r.addEventListener("change", syncResetNames));
   els.resetBtn.addEventListener("click", () => {
     if (busy()) return;
-    els.resetTicketsUnsold.checked = true;
-    els.resetNames.checked = false;
+    els.resetTicketsKeep.checked = true;
+    clearNamesChosen = false;
+    syncResetNames();
     const drawn = [...state.winners, ...state.voided].map(w => w.ticket);
     els.resetMsg.textContent = drawn.length ? t("resetMsgSome", drawn.join(", ")) : t("resetMsgNone");
     openModal(els.resetDialog, els.resetBtn, els.resetCancel);
@@ -1469,6 +1566,7 @@
     if (tickets === "sold") state.excluded.clear();
     if (tickets === "unsold") state.excluded = new Set(allTickets());
     if (els.resetNames.checked) state.names = {};
+    sellNamed();
     els.marquee.classList.remove("won", "spinning");
     showIdle();
     changed();
@@ -1497,27 +1595,59 @@
   });
 
   /* ---------- Buyer names ---------- */
+  // One or more ticket numbers, then either a colon and any name, or a separator and a "plain" name.
+  const BUYER_LINE = /^(\d+(?:(?:\s*[,;]\s*|\s+)\d+)*)(?:\s*:\s*(\S.*)|(?:\s*[.,;)\-–]\s*|\s+)([^\d\s.,;:)\-–].*))$/;
+  // Plain: doesn't start with a digit or punctuation, and has no number that looks left over from the list.
+  const isPlainName = s => /^[^\d\s.,;:)\-–]/.test(s) && !/[,;]\s*\d/.test(s);
+  const oneLine = s => s.replace(/\s+/g, " ").trim();
+  const cleanName = s => oneLine(s).slice(0, MAX_NAME).trim();
+  const textLines = text => text.split("\n").map((s, i) => ({ text: s.trim(), line: i + 1 })).filter(l => l.text);
+
+  function parseBuyers(lines, total) {
+    const names = {}, at = {}; // ticket -> name, ticket -> line
+    for (const { text, line } of lines) {
+      const m = text.match(BUYER_LINE);
+      // without a colon, "1,4,x,7 Luis" is a mistyped number list rather than a name
+      if (!m || (m[3] && !isPlainName(m[3]))) return { error: t("namesBadLine", line) };
+      for (const n of m[1].match(/\d+/g).map(Number)) {
+        if (!intIn(n, 1, total)) return { error: t("namesBadTicket", line, n, total) };
+        if (names[n]) return { error: t("namesDuplicate", line, n) };
+        names[n] = cleanName(m[2] || m[3]);
+        at[n] = line;
+      }
+    }
+    return { names, at };
+  }
+  // Tickets that share a name, ordered by each buyer's lowest ticket.
+  function buyerGroups() {
+    const groups = new Map();
+    for (const n of Object.keys(state.names).map(Number).sort((a, b) => a - b)) {
+      const name = state.names[n];
+      if (!groups.has(name)) groups.set(name, []);
+      groups.get(name).push(n);
+    }
+    return [...groups].map(([name, tickets]) => ({ name, tickets }));
+  }
+  const buyerLine = g => `${g.tickets.join(",")}${isPlainName(g.name) ? "" : ":"} ${g.name}`;
+
   els.namesBtn.addEventListener("click", () => {
     if (busy()) return;
-    els.namesText.value = Object.keys(state.names).map(Number).sort((a, b) => a - b).map(n => `${n} ${state.names[n]}`).join("\n");
+    els.namesText.value = buyerGroups().map(buyerLine).join("\n");
+    els.namesNote.textContent = t(boardLocked() ? "namesNoteLocked" : "namesNoteOpen");
     els.namesError.textContent = "";
     openModal(els.namesDialog, els.namesBtn, els.namesText);
   });
   els.namesSave.addEventListener("click", () => {
-    const names = {};
-    const lines = els.namesText.value.split("\n");
-    for (let i = 0; i < lines.length; i++) {
-      const line = lines[i].trim();
-      if (!line) continue;
-      const m = line.match(/^(\d+)(?:\s*[.,;:)\-–]\s*|\s+)(\S.*)$/);
-      const n = m && Number(m[1]);
-      const err = !m ? t("namesBadLine", i + 1)
-        : !intIn(n, 1, TOTAL) ? t("namesBadTicket", i + 1, TOTAL)
-        : names[n] ? t("namesDuplicate", i + 1, n) : "";
-      if (err) { els.namesError.textContent = err; return; }
-      names[n] = m[2].slice(0, MAX_NAME);
+    let { names, at, error } = parseBuyers(textLines(els.namesText.value), TOTAL);
+    const locked = boardLocked();
+    if (!error && locked) {
+      // a locked board can't sell a ticket, so it can't get a new buyer unless it is already sold
+      const n = Object.keys(names).map(Number).find(n => state.excluded.has(n) && !state.names[n]);
+      if (n) error = t("namesUnsold", at[n], n);
     }
+    if (error) { els.namesError.textContent = error; els.namesText.focus(); return; }
     state.names = names;
+    if (!locked) sellNamed();
     changed();
     closeModal(els.namesDialog);
   });
@@ -1634,36 +1764,369 @@
     ];
     return "﻿" + rows.map(r => r.map(cell).join(sep)).join("\r\n") + "\r\n";
   }
-  function copyFallback(text) {
+  // The temporary textarea goes inside `host`: nothing outside an open modal dialog can be selected.
+  async function copyText(text, host, returnFocus) {
+    try { await navigator.clipboard.writeText(text); return true; }
+    catch (e) { /* fall back to the older command */ }
     const area = el("textarea", "sr-only");
     area.value = text;
-    document.body.appendChild(area);
+    host.appendChild(area);
     area.select();
     let ok = false;
-    try { ok = document.execCommand("copy"); } catch (e) { /* reported to the user below */ }
+    try { ok = document.execCommand("copy"); } catch (e) { /* the caller tells the user */ }
     area.remove();
-    els.copyBtn.focus();
+    returnFocus.focus();
     return ok;
   }
-  els.copyBtn.addEventListener("click", async () => {
-    const text = resultsText();
-    let ok = true;
-    try { await navigator.clipboard.writeText(text); }
-    catch (e) { ok = copyFallback(text); }
-    notice = t(ok ? "copied" : "copyFailed");
-    render();
-  });
-  els.csvBtn.addEventListener("click", () => {
-    const url = URL.createObjectURL(new Blob([resultsCsv()], { type: "text/csv;charset=utf-8" }));
+  function download(content, mimeType, extension, suffix = "") {
+    const url = URL.createObjectURL(new Blob([content], { type: `${mimeType};charset=utf-8` }));
     const a = el("a");
     const slug = displayTitle().normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
     a.href = url;
-    a.download = `${slug || "raffle"}.csv`;
+    a.download = `${slug || "raffle"}${suffix}.${extension}`;
     document.body.appendChild(a);
     a.click();
     a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+  els.copyBtn.addEventListener("click", async () => {
+    const ok = await copyText(resultsText(), document.body, els.copyBtn);
+    notice = t(ok ? "copied" : "copyFailed");
+    render();
   });
+  els.csvBtn.addEventListener("click", () => download(resultsCsv(), "text/csv", "csv"));
+
+  /* ---------- All data: export ---------- */
+  const DATA_FORMAT = "raffle-draw", DATA_VERSION = 1, MAX_IMPORT_BYTES = 1000000;
+  const iso = ms => ms ? new Date(ms).toISOString() : null;
+
+  // Both file formats hold exactly this.
+  function exportData() {
+    return {
+      format: DATA_FORMAT, version: DATA_VERSION, exportedAt: new Date().toISOString(),
+      title: oneLine(displayTitle()),
+      settings: {
+        language: state.lang, tickets: TOTAL, winners: WINNERS, order: state.order,
+        spinSeconds: state.spinSecs, autoDraw: state.autoOn, autoSeconds: state.autoSecs
+      },
+      salesClosed: state.salesClosed,
+      prizes: Array.from({ length: WINNERS }, (_, i) => prizeName(i + 1)),
+      sold: allTickets().filter(n => !state.excluded.has(n)),
+      // an unsold ticket can only still have a name in a draw saved by an earlier version; it is left out
+      buyers: buyerGroups().map(g => ({ name: g.name, tickets: g.tickets.filter(n => !state.excluded.has(n)) })).filter(g => g.tickets.length),
+      winners: state.winners.map(w => ({ prize: w.prize, ticket: w.ticket, drawnAt: iso(w.at) })),
+      voided: state.voided.map(w => ({ prize: w.prize, ticket: w.ticket, drawnAt: iso(w.at), voidedAt: iso(w.voidedAt) }))
+    };
+  }
+  function toTxt(d) {
+    const s = d.settings, yesNo = v => v ? "yes" : "no";
+    const time = v => v ? stamp(Date.parse(v)) : "";
+    const named = new Set(d.buyers.flatMap(g => g.tickets));
+    const bare = d.sold.filter(n => !named.has(n));
+    const section = (name, lines) => ["", `[${name}]`, ...lines];
+    return [
+      `# ${DATA_FORMAT} v${d.version}`,
+      `# exported ${time(d.exportedAt)}`,
+      ...section("raffle", [
+        `title = ${d.title}`, `language = ${s.language}`, `tickets = ${s.tickets}`, `winners = ${s.winners}`,
+        `order = ${s.order}`, `spin seconds = ${s.spinSeconds}`, `auto draw = ${yesNo(s.autoDraw)}`,
+        `auto seconds = ${s.autoSeconds}`, `sales closed = ${yesNo(d.salesClosed)}`
+      ]),
+      ...section("prizes", d.prizes.flatMap((name, i) => name ? [`${i + 1} = ${oneLine(name)}`] : [])),
+      ...section("buyers", d.buyers.map(buyerLine)),
+      ...section("sold without name", bare.length ? [bare.join(",")] : []),
+      ...section("winners", d.winners.map(w => `prize ${w.prize} = ticket ${w.ticket} | ${time(w.drawnAt)}`)),
+      ...section("voided", d.voided.map(w => `prize ${w.prize} = ticket ${w.ticket} | ${time(w.drawnAt)} | ${time(w.voidedAt)}`))
+    ].join("\n") + "\n";
+  }
+  const FILE_TYPES = {
+    txt: { mime: "text/plain", write: toTxt },
+    json: { mime: "application/json", write: d => JSON.stringify(d, null, 2) + "\n" }
+  };
+  function downloadData(format, suffix) {
+    const type = FILE_TYPES[format];
+    download(type.write(exportData()), type.mime, format, suffix);
+  }
+
+  /* ---------- All data: import ---------- */
+  class ImportError extends Error {}
+  const reject = (line, key, ...args) => { throw new ImportError((line ? t("atLine", line) : "") + t(key, ...args)); };
+
+  // Reads the TXT layout into the same shape as the JSON file, noting line numbers for error messages.
+  function parseTxt(text) {
+    const lines = textLines(text);
+    const header = lines.length && lines[0].text.match(/^#\s*raffle-draw\s+v(\d+)$/i);
+    if (!header) reject(0, "impNotData");
+
+    const names = ["raffle", "prizes", "buyers", "sold without name", "winners", "voided"];
+    const sections = {};
+    let current = null;
+    for (const l of lines) {
+      if (l.text.startsWith("#")) continue;
+      const head = l.text.match(/^\[(.*)\]$/);
+      if (head) {
+        current = head[1].trim().toLowerCase();
+        if (!names.includes(current) || sections[current]) reject(l.line, "impBadLine");
+        sections[current] = [];
+      } else if (current) sections[current].push(l);
+      else reject(l.line, "impBadLine");
+    }
+    const section = name => sections[name] || [];
+
+    const keys = {
+      "title": "title", "language": "language", "tickets": "tickets", "winners": "winners", "order": "order",
+      "spin seconds": "spinSeconds", "auto draw": "autoDraw", "auto seconds": "autoSeconds", "sales closed": "salesClosed"
+    };
+    const raw = {}, at = {};
+    for (const l of section("raffle")) {
+      const m = l.text.match(/^([^=]+)=(.*)$/);
+      const key = m && keys[m[1].trim().toLowerCase()];
+      if (!key || key in raw) reject(l.line, "impBadLine");
+      raw[key] = m[2].trim();
+      at[key] = l.line;
+    }
+    const num = v => /^\d+$/.test(v) ? Number(v) : NaN;
+    const bool = v => v === "yes" ? true : v === "no" ? false : undefined;
+    const tickets = num(raw.tickets), winners = num(raw.winners);
+    if (!intIn(tickets, MIN_TOTAL, MAX_TOTAL)) reject(at.tickets, "errTickets", MIN_TOTAL, MAX_TOTAL);
+
+    const prizes = [];
+    const maxPrize = intIn(winners, 1, MAX_WINNERS) ? winners : MAX_WINNERS;
+    for (const l of section("prizes")) {
+      const m = l.text.match(/^(\d+)\s*=(.*)$/);
+      if (!m) reject(l.line, "impBadLine");
+      const p = Number(m[1]);
+      if (!intIn(p, 1, maxPrize)) reject(l.line, "impBadPrize", p, maxPrize);
+      if (prizes[p - 1] !== undefined) reject(l.line, "impDupPrize", p);
+      prizes[p - 1] = m[2].trim();
+    }
+
+    const buyers = parseBuyers(section("buyers"), tickets);
+    if (buyers.error) throw new ImportError(buyers.error);
+
+    const numberList = name => {
+      const out = new Map(); // ticket -> line
+      for (const l of section(name)) {
+        if (!/^\d+(?:(?:\s*[,;]\s*|\s+)\d+)*$/.test(l.text)) reject(l.line, "impBadLine");
+        for (const n of l.text.match(/\d+/g).map(Number)) {
+          if (!intIn(n, 1, tickets)) reject(l.line, "impBadTicket", n, tickets);
+          if (out.has(n)) reject(l.line, "impDupTicket", n);
+          out.set(n, l.line);
+        }
+      }
+      return out;
+    };
+    const bare = numberList("sold without name");
+    for (const [n, line] of bare) if (buyers.names[n]) reject(line, "impHasName", n);
+    const named = Object.keys(buyers.names).map(Number);
+
+    const time = (v, line) => {
+      if (!v) return null;
+      const m = v.match(/^(\d{4})-(\d\d)-(\d\d) (\d\d):(\d\d):(\d\d)$/);
+      if (!m) reject(line, "impBadTime");
+      return new Date(m[1], m[2] - 1, m[3], m[4], m[5], m[6]).toISOString();
+    };
+    const results = (name, timeKeys) => section(name).map(l => {
+      const [pick, ...times] = l.text.split("|").map(s => s.trim());
+      const m = pick.match(/^prize\s+(\d+)\s*=\s*ticket\s+(\d+)$/i);
+      if (!m || times.length > timeKeys.length) reject(l.line, "impBadLine");
+      const out = { prize: Number(m[1]), ticket: Number(m[2]), line: l.line };
+      timeKeys.forEach((key, i) => { out[key] = time(times[i], l.line); });
+      return out;
+    });
+
+    return {
+      data: {
+        format: DATA_FORMAT, version: Number(header[1]), title: raw.title,
+        settings: {
+          language: raw.language, tickets, winners, order: raw.order,
+          spinSeconds: num(raw.spinSeconds), autoDraw: bool(raw.autoDraw), autoSeconds: num(raw.autoSeconds)
+        },
+        salesClosed: bool(raw.salesClosed),
+        prizes: Array.from(prizes, p => p || ""),
+        sold: [...named, ...bare.keys()],
+        buyers: named.map(n => ({ name: buyers.names[n], tickets: [n] })),
+        winners: results("winners", ["drawnAt"]),
+        voided: results("voided", ["drawnAt", "voidedAt"])
+      },
+      at
+    };
+  }
+
+  // Checks everything and rejects the whole file on any problem. Returns data in the saved shape.
+  function checkImport(d, at = {}) {
+    const isObject = v => v !== null && typeof v === "object" && !Array.isArray(v);
+    const need = (ok, field) => { if (!ok) reject(at[field], "impBadField", field); };
+    const list = (v, field) => { need(Array.isArray(v), field); return v; };
+    if (!isObject(d) || d.format !== DATA_FORMAT) reject(0, "impNotData");
+    if (d.version !== DATA_VERSION) reject(0, "impVersion");
+    const s = d.settings;
+    need(isObject(s), "settings");
+    need(s.language === "es" || s.language === "en", "language");
+    const total = s.tickets, winnersCount = s.winners;
+    if (!intIn(total, MIN_TOTAL, MAX_TOTAL)) reject(at.tickets, "errTickets", MIN_TOTAL, MAX_TOTAL);
+    if (!intIn(winnersCount, 1, MAX_WINNERS)) reject(at.winners, "errWinners", 1, MAX_WINNERS);
+    if (winnersCount >= total) reject(at.winners, "errMore");
+    need(s.order === "first" || s.order === "last", "order");
+    if (!intIn(s.spinSeconds, MIN_SPIN, MAX_SPIN)) reject(at.spinSeconds, "errSpin", MIN_SPIN, MAX_SPIN);
+    need(typeof s.autoDraw === "boolean", "autoDraw");
+    if (!intIn(s.autoSeconds, MIN_AUTO, MAX_AUTO)) reject(at.autoSeconds, "errAuto", MIN_AUTO, MAX_AUTO);
+    need(typeof d.salesClosed === "boolean", "salesClosed");
+    need(d.title === undefined || d.title === null || typeof d.title === "string", "title");
+
+    const prizes = list(d.prizes, "prizes");
+    need(prizes.length <= winnersCount && prizes.every(p => typeof p === "string"), "prizes");
+
+    const ticket = (n, line) => { if (!intIn(n, 1, total)) reject(line, "impBadTicket", n, total); return n; };
+    const sold = new Set();
+    for (const n of list(d.sold, "sold")) {
+      if (sold.has(ticket(n))) reject(0, "impDupTicket", n);
+      sold.add(n);
+    }
+    const names = {};
+    for (const g of list(d.buyers, "buyers")) {
+      need(isObject(g) && typeof g.name === "string" && cleanName(g.name) && Array.isArray(g.tickets) && g.tickets.length, "buyers");
+      for (const n of g.tickets) {
+        if (names[ticket(n)]) reject(0, "impDupTicket", n);
+        if (!sold.has(n)) reject(0, "impUnsoldName", n);
+        names[n] = cleanName(g.name);
+      }
+    }
+
+    const used = new Set(), taken = new Set();
+    const time = (v, line) => {
+      if (v === undefined || v === null) return null;
+      const ms = typeof v === "string" ? Date.parse(v) : NaN;
+      if (!Number.isFinite(ms)) reject(line, "impBadTime");
+      return ms;
+    };
+    const result = (w, field) => {
+      need(isObject(w), field);
+      if (!intIn(w.prize, 1, winnersCount)) reject(w.line, "impBadPrize", w.prize, winnersCount);
+      ticket(w.ticket, w.line);
+      if (used.has(w.ticket)) reject(w.line, "impDupResult", w.ticket);
+      if (!sold.has(w.ticket)) reject(w.line, "impUnsoldResult", w.ticket);
+      used.add(w.ticket);
+      return { prize: w.prize, ticket: w.ticket, at: time(w.drawnAt, w.line) };
+    };
+    const winners = list(d.winners, "winners").map(w => {
+      const out = result(w, "winners");
+      if (taken.has(w.prize)) reject(w.line, "impDupPrize", w.prize);
+      taken.add(w.prize);
+      return out;
+    });
+    const voided = list(d.voided, "voided").map(w => ({ ...result(w, "voided"), voidedAt: time(w.voidedAt, w.line) }));
+
+    const title = oneLine(d.title || "");
+    return {
+      v: 2,
+      // the default name is not a custom title, so it keeps following the language
+      title: title === STRINGS[s.language].defaultTitle ? null : title || null,
+      lang: s.language, total, winnersCount, order: s.order, spinSecs: s.spinSeconds,
+      autoOn: s.autoDraw, autoSecs: s.autoSeconds,
+      excluded: Array.from({ length: total }, (_, i) => i + 1).filter(n => !sold.has(n)),
+      salesClosed: d.salesClosed && (winners.length + voided.length > 0 || sold.size >= winnersCount),
+      winners, voided, pending: null, prizes, names
+    };
+  }
+  function parseImport(text) {
+    const source = text.trim();
+    if (!source) reject(0, "impEmpty");
+    if (!source.startsWith("{")) {
+      const { data, at } = parseTxt(text);
+      return checkImport(data, at);
+    }
+    let data;
+    try { data = JSON.parse(source); } catch (e) { reject(0, "impBadJson"); }
+    return checkImport(data);
+  }
+
+  /* ---------- All data: dialog ---------- */
+  let incoming = null; // checked import waiting for confirmation
+  function dataMessage(text, isError = false) {
+    say(els.dataMsg, text);
+    els.dataMsg.classList.toggle("error", isError);
+  }
+  function showDataView(confirming) {
+    els.dataMain.hidden = confirming;
+    els.dataConfirm.hidden = !confirming;
+    els.dataDialog.setAttribute("aria-labelledby", confirming ? "confirmHead" : "dataHead");
+    if (!confirming) incoming = null;
+  }
+  function backToData() {
+    showDataView(false);
+    els.dataImport.focus();
+  }
+  function showComparison(next) {
+    const summary = d => [
+      d.title || STRINGS[d.lang].defaultTitle, d.total, d.total - d.excluded.length,
+      Object.keys(d.names).length, d.winnersCount, d.winners.length, d.voided.length
+    ];
+    const before = summary(snapshot()), after = summary(next);
+    els.compareBody.textContent = "";
+    ["colEvent", "tickets", "rowSold", "rowNamed", "rowPrizes", "rowDrawn", "rowVoided"].forEach((key, i) => {
+      const tr = el("tr"), th = el("th", "", t(key));
+      th.scope = "row";
+      tr.append(th, el("td", "", before[i]), el("td", "", after[i]));
+      els.compareBody.appendChild(tr);
+    });
+  }
+
+  els.dataBtn.addEventListener("click", () => {
+    if (busy()) return;
+    showDataView(false);
+    els.dataText.value = "";
+    els.dataFile.value = "";
+    dataMessage("");
+    openModal(els.dataDialog, els.dataBtn, els.dataDialog.querySelector('input[name="dataFormat"]:checked'));
+  });
+  const dataFormat = () => els.dataJson.checked ? "json" : "txt";
+  els.dataCopy.addEventListener("click", async () => {
+    const ok = await copyText(FILE_TYPES[dataFormat()].write(exportData()), els.dataMain, els.dataCopy);
+    dataMessage(t(ok ? "dataCopied" : "dataCopyFailed"), !ok);
+  });
+  els.dataDownload.addEventListener("click", () => downloadData(dataFormat()));
+  els.dataChoose.addEventListener("click", () => els.dataFile.click());
+  els.dataFile.addEventListener("change", async () => {
+    const file = els.dataFile.files[0];
+    if (!file) return;
+    els.dataFile.value = ""; // so choosing the same file again still counts as a change
+    els.dataText.value = "";
+    if (file.size > MAX_IMPORT_BYTES) return dataMessage(t("impFileBig"), true);
+    try { els.dataText.value = await file.text(); }
+    catch (e) { return dataMessage(t("impFileRead"), true); }
+    dataMessage(t("fileLoaded", file.name));
+  });
+  els.dataImport.addEventListener("click", () => {
+    let next;
+    try { next = parseImport(els.dataText.value); }
+    catch (e) {
+      if (!(e instanceof ImportError)) throw e;
+      dataMessage(e.message, true);
+      els.dataText.focus();
+      return;
+    }
+    dataMessage("");
+    showComparison(next);
+    showDataView(true);
+    incoming = next;
+    els.confirmCancel.focus();
+  });
+  els.confirmCancel.addEventListener("click", backToData);
+  els.confirmBackup.addEventListener("click", () => downloadData("json", "-backup"));
+  els.confirmReplace.addEventListener("click", () => {
+    if (busy() || !incoming) return closeModal(els.dataDialog);
+    const next = { ...incoming, muted: state.muted }; // sound stays as set on this device
+    Object.assign(state, { title: null, excluded: new Set(), winners: [], voided: [], pending: null, prizes: [], names: {} });
+    applyData(next);
+    els.marquee.classList.remove("won", "spinning");
+    applyLanguage(); buildGrid(); buildStubs(); showIdle();
+    notice = t("imported");
+    save(); render();
+    closeModal(els.dataDialog);
+  });
+  wireDialog(els.dataDialog, els.dataClose, false, // pasted text must survive a stray click
+    () => els.dataConfirm.hidden ? closeModal(els.dataDialog) : backToData());
 
   /* ---------- Editable title ---------- */
   els.title.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); els.title.blur(); } });
