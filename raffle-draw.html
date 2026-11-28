@@ -1,0 +1,1611 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sorteo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: #F2ECFF;
+    --bg-glow: #E2D4FF;
+    --panel: #FFFFFF;
+    --ink: #1C1150;
+    --muted: #574E85;
+    --line: #CDBFF4;
+    --cell: #F7F3FF;
+    --excluded: #B3AAD6;
+    --gold: #FFC83D;
+    --gold-ink: #8A5A00;
+    --pink: #D6175F;
+    --pink-ink: #FFFFFF;
+    --stage: #120A3D;
+    --stage-ink: #FFF6E0;
+    --bulb-off: #5A4A2A;
+    --display: "Bungee", "Arial Black", Impact, system-ui, sans-serif;
+    --body: "Outfit", "Segoe UI", system-ui, -apple-system, sans-serif;
+    box-sizing: border-box;
+    padding-top: env(safe-area-inset-top, 0px);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #140C42;
+      --bg-glow: #2A1880;
+      --panel: #1F145C;
+      --ink: #FFF6E0;
+      --muted: #B6ABE8;
+      --line: #3A2C8C;
+      --cell: #291D72;
+      --excluded: #463C86;
+      --gold: #FFC83D;
+      --gold-ink: #FFC83D;
+      --pink: #FF4F8B;
+      --pink-ink: #1A0B33;
+      --stage: #0B0628;
+    }
+  }
+  *, *::before, *::after { box-sizing: inherit; }
+  [hidden] { display: none !important; }
+  html, body { margin: 0; min-height: 100%; }
+  body {
+    font-family: var(--body);
+    color: var(--ink);
+    background:
+      radial-gradient(ellipse 70% 55% at 50% 0%, var(--bg-glow), transparent 70%),
+      var(--bg);
+    background-attachment: fixed;
+    -webkit-font-smoothing: antialiased;
+  }
+  button { font: inherit; color: inherit; }
+  :focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
+
+  /* Header */
+  header {
+    display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+    flex-wrap: wrap;
+    max-width: 1680px; margin: 0 auto; padding: 1.25rem clamp(1rem, 3vw, 2.5rem) 0;
+  }
+  h1 {
+    font-family: var(--display); font-weight: 400;
+    font-size: clamp(1.6rem, 3.2vw, 2.6rem); margin: 0; line-height: 1.1;
+    padding: .1em .25em; margin-left: -.25em; border-radius: .25em;
+    outline: 2px dashed transparent; cursor: text;
+  }
+  h1:hover { outline-color: var(--line); }
+  h1:focus { outline: 2px dashed var(--gold); }
+  .tools { display: flex; gap: .5rem; flex-wrap: wrap; }
+  .tool {
+    display: inline-flex; align-items: center; gap: .45rem;
+    background: var(--panel); border: 2px solid var(--line); border-radius: 999px;
+    padding: .5rem .95rem; font-weight: 600; font-size: .95rem; cursor: pointer;
+  }
+  .tool:hover:not(:disabled):not([aria-disabled="true"]) { border-color: var(--ink); }
+  .tool:disabled { opacity: .45; cursor: not-allowed; }
+  .tool svg { width: 1.15em; height: 1.15em; flex: none; }
+  .tool.danger:hover:not(:disabled) { border-color: var(--pink); color: var(--pink); }
+
+  /* Layout */
+  main {
+    display: grid;
+    grid-template-columns: minmax(250px, 1fr) minmax(380px, 1.7fr) minmax(250px, 1fr);
+    grid-template-areas: "board stage winners";
+    gap: clamp(1rem, 2vw, 2rem);
+    max-width: 1680px; margin: 0 auto;
+    padding: 1.25rem clamp(1rem, 3vw, 2.5rem) 1.5rem;
+    align-items: start;
+  }
+  @media (max-width: 1120px) {
+    main { grid-template-columns: 1fr 1fr; grid-template-areas: "stage stage" "winners board"; }
+  }
+  @media (max-width: 720px) {
+    main { grid-template-columns: 1fr; grid-template-areas: "stage" "winners" "board"; }
+  }
+  h2 { font-size: 1.2rem; font-weight: 800; margin: 0 0 .75rem; }
+
+  /* Stage + marquee */
+  .stage { grid-area: stage; display: flex; flex-direction: column; align-items: center; gap: 1.25rem; }
+  .marquee {
+    --chase: 1.6s;
+    position: relative; width: 100%;
+    background: linear-gradient(180deg, #2B1A7A, #1A0F55);
+    border-radius: 28px;
+    padding: clamp(28px, 3.2vw, 40px);
+    box-shadow: 0 0 0 4px #FFC83D33, 0 24px 60px -20px #0008;
+  }
+  .marquee.spinning { --chase: .3s; }
+  .bulbs { position: absolute; display: flex; justify-content: space-between; pointer-events: none; }
+  .bulbs.top, .bulbs.bottom { left: 26px; right: 26px; height: 14px; }
+  .bulbs.top { top: clamp(8px, 1vw, 13px); }
+  .bulbs.bottom { bottom: clamp(8px, 1vw, 13px); }
+  .bulbs.left, .bulbs.right { top: 34px; bottom: 34px; width: 14px; flex-direction: column; }
+  .bulbs.left { left: clamp(8px, 1vw, 13px); }
+  .bulbs.right { right: clamp(8px, 1vw, 13px); }
+  .bulb {
+    width: 12px; height: 12px; border-radius: 50%;
+    background: var(--bulb-off);
+    animation: chase var(--chase) linear infinite;
+    animation-delay: calc(var(--k) * var(--chase) * -0.25);
+  }
+  @keyframes chase {
+    0%, 49% { background: #FFE18A; box-shadow: 0 0 10px 2px #FFC83Dcc; }
+    50%, 100% { background: var(--bulb-off); box-shadow: none; }
+  }
+  .marquee.won .bulb { animation: blinkall .22s steps(1) 8; }
+  @keyframes blinkall {
+    0% { background: #FFF3C4; box-shadow: 0 0 14px 4px #FFC83D; }
+    50% { background: var(--bulb-off); box-shadow: none; }
+  }
+
+  .reel-window {
+    --item-h: 1.12em;
+    position: relative; overflow: hidden;
+    font-family: var(--display);
+    font-size: clamp(4.2rem, 9.5vw, 10.5rem);
+    height: calc(var(--item-h) * 3);
+    background: var(--stage); color: var(--stage-ink);
+    border-radius: 16px;
+    -webkit-mask-image: linear-gradient(transparent, #000 30%, #000 70%, transparent);
+            mask-image: linear-gradient(transparent, #000 30%, #000 70%, transparent);
+  }
+  .reel-band {
+    position: absolute; left: 0; right: 0; top: var(--item-h); height: var(--item-h);
+    border-top: 3px solid var(--gold); border-bottom: 3px solid var(--gold);
+    background: #FFC83D14;
+  }
+  .reel-band::before, .reel-band::after {
+    content: ""; position: absolute; top: 50%; translate: 0 -50%;
+    border: .16em solid transparent;
+  }
+  .reel-band::before { left: 0; border-left-color: var(--gold); }
+  .reel-band::after { right: 0; border-right-color: var(--gold); }
+  .reel-strip { position: absolute; left: 0; right: 0; top: 0; will-change: transform; }
+  .reel-item {
+    height: var(--item-h); line-height: var(--item-h);
+    text-align: center; font-variant-numeric: tabular-nums;
+  }
+  .reel-item.landed { color: var(--gold); animation: land .7s cubic-bezier(.2, 1.6, .4, 1); text-shadow: 0 0 .3em #FFC83D88; }
+  @keyframes land { 0% { transform: scale(.82); } 100% { transform: scale(1); } }
+  .reel-item.idle { color: #FFF6E055; }
+
+  .draw-btn {
+    font-family: var(--display); font-weight: 400;
+    font-size: clamp(1.3rem, 2.4vw, 2rem);
+    background: var(--pink); color: var(--pink-ink);
+    border: none; border-radius: 999px;
+    padding: .65em 1.6em; cursor: pointer;
+    box-shadow: 0 .18em 0 #8E0B3E, 0 10px 30px -10px var(--pink);
+    transition: transform .08s, box-shadow .08s;
+  }
+  .draw-btn:hover:not([aria-disabled="true"]) { transform: translateY(-2px); }
+  .draw-btn:active:not([aria-disabled="true"]) { transform: translateY(.12em); box-shadow: 0 .06em 0 #8E0B3E; }
+  .draw-btn[aria-disabled="true"] { background: var(--excluded); color: var(--panel); box-shadow: none; cursor: not-allowed; transform: none; }
+  .controls { display: flex; gap: .8rem; flex-wrap: wrap; justify-content: center; align-items: center; }
+  .tool[aria-disabled="true"] { opacity: .45; cursor: not-allowed; }
+  .auto-panel { display: flex; gap: .8rem; flex-wrap: wrap; justify-content: center; align-items: center; }
+  .countdown { font-weight: 800; font-size: clamp(1.1rem, 1.8vw, 1.5rem); font-variant-numeric: tabular-nums; }
+  .status { font-size: clamp(1.05rem, 1.6vw, 1.4rem); font-weight: 600; text-align: center; min-height: 1.6em; margin: 0; color: var(--muted); }
+  .status.win { color: var(--ink); }
+
+  /* Winners */
+  .winners { grid-area: winners; }
+  .stubs { list-style: none; padding: 0; margin: 0; display: grid; gap: .7rem; }
+  .stub {
+    --notch: 13px;
+    display: grid; grid-template-columns: 5.2rem 1fr; align-items: center;
+    min-height: 4.6rem;
+    background: var(--panel);
+    border: 2px solid var(--line);
+    border-radius: 10px;
+    -webkit-mask: radial-gradient(circle var(--notch) at 0 50%, #0000 97%, #000) left / 51% 100% no-repeat,
+                  radial-gradient(circle var(--notch) at 100% 50%, #0000 97%, #000) right / 51% 100% no-repeat;
+            mask: radial-gradient(circle var(--notch) at 0 50%, #0000 97%, #000) left / 51% 100% no-repeat,
+                  radial-gradient(circle var(--notch) at 100% 50%, #0000 97%, #000) right / 51% 100% no-repeat;
+  }
+  .stub .rank {
+    font-weight: 800; font-size: 1rem; text-align: center; line-height: 1.1;
+    border-right: 2px dashed var(--line); padding: .6rem .3rem; height: 100%;
+    display: flex; flex-direction: column; justify-content: center; color: var(--muted);
+  }
+  .stub .rank b { font-family: var(--display); font-weight: 400; font-size: 1.6rem; color: var(--ink); }
+  .stub .num {
+    font-family: var(--display); font-size: clamp(2rem, 3.2vw, 2.8rem);
+    text-align: center; color: var(--excluded); font-variant-numeric: tabular-nums;
+  }
+  .stub.filled { background: var(--gold); border-color: var(--gold); }
+  .stub.filled .rank, .stub.filled .rank b, .stub.filled .num { color: #1C1150; }
+  .stub.filled .rank { border-right-color: #1C115055; }
+  .stub.fresh { animation: pop .6s cubic-bezier(.2, 1.5, .4, 1); }
+  @keyframes pop { 0% { transform: scale(.9); } 100% { transform: scale(1); } }
+  .stub.next:not(.filled) { border-color: var(--pink); border-style: dashed; }
+
+  /* Board */
+  .board { grid-area: board; }
+  .board-meta { display: flex; justify-content: space-between; align-items: baseline; gap: .5rem; flex-wrap: wrap; }
+  .count { font-weight: 600; color: var(--muted); font-size: .95rem; }
+  .hint { color: var(--muted); font-size: .95rem; margin: 0 0 .75rem; line-height: 1.4; max-width: 40ch; }
+  .grid { display: grid; gap: 4px; }
+  .cell {
+    position: relative; aspect-ratio: 1;
+    border: 1.5px solid var(--line); border-radius: 6px;
+    background: var(--cell);
+    font-weight: 600; font-size: clamp(.7rem, 1vw, .95rem);
+    font-variant-numeric: tabular-nums;
+    display: grid; place-items: center; padding: 0; cursor: pointer;
+  }
+  .grid.locked .cell { cursor: default; }
+  .grid:not(.locked) .cell:hover { border-color: var(--ink); }
+  .cell.excluded {
+    background: transparent; color: var(--excluded); border-style: dashed;
+    text-decoration: line-through;
+  }
+  .cell.drawn { background: var(--gold); border-color: var(--gold); color: #1C1150; font-weight: 800; }
+  .cell.drawn::after {
+    content: attr(data-rank); position: absolute; top: -7px; right: -6px;
+    background: var(--pink); color: #fff; font-size: .62rem; font-weight: 800;
+    border-radius: 999px; padding: 1px 4px; line-height: 1.3;
+  }
+  .cell.flash { animation: flash 1s ease-out; z-index: 1; }
+  @keyframes flash { 0% { transform: scale(1.6); box-shadow: 0 0 0 8px #FFC83D66; } 100% { transform: scale(1); box-shadow: 0 0 0 0 transparent; } }
+  .legend { display: flex; gap: 1rem; flex-wrap: wrap; margin-top: .8rem; font-size: .88rem; color: var(--muted); }
+  .legend span { display: inline-flex; align-items: center; gap: .4rem; }
+  .legend i { width: 14px; height: 14px; border-radius: 4px; border: 1.5px solid var(--line); background: var(--cell); }
+  .legend i.ex { background: transparent; border-style: dashed; }
+  .legend i.dr { background: var(--gold); border-color: var(--gold); }
+  .link-btn { background: none; border: none; padding: 0; color: var(--pink); font-weight: 600; cursor: pointer; text-decoration: underline; font-size: .9rem; }
+  .link-btn[hidden] { display: none; }
+  .cell.voided { background: transparent; border: 2px dashed var(--pink); color: var(--pink); text-decoration: line-through; }
+  .legend i.vd { background: transparent; border: 2px dashed var(--pink); }
+  .bulk { display: grid; gap: .5rem; margin-bottom: .8rem; }
+  .row { display: flex; gap: .5rem; flex-wrap: wrap; align-items: center; }
+  .bulk .tool, .board-actions .tool, .export .tool { font-size: .88rem; padding: .35rem .75rem; }
+  .bulk label { font-weight: 600; font-size: .9rem; }
+  .bulk input {
+    flex: 1 1 8rem; min-width: 0; font: inherit; padding: .35rem .6rem; border-radius: 10px;
+    border: 2px solid var(--line); background: var(--panel); color: var(--ink);
+  }
+  .bulk .field-error { margin: 0 !important; }
+  .bulk .field-error:empty { display: none; }
+  .board-actions { margin-top: .8rem; }
+  .export { margin-top: .9rem; }
+  .warn { color: var(--pink); font-weight: 600; text-align: center; margin: 0; padding: 0 1rem 1rem; }
+
+  footer { text-align: center; color: var(--muted); font-size: .85rem; padding: 0 1rem 1.5rem; }
+  kbd { font-family: var(--body); font-weight: 600; border: 1.5px solid var(--line); border-bottom-width: 3px; border-radius: 5px; padding: 0 .35em; }
+
+  /* Dialog */
+  dialog {
+    border: none; border-radius: 18px; padding: 1.75rem; max-width: 26rem; width: calc(100% - 2rem);
+    background: var(--panel); color: var(--ink); box-shadow: 0 30px 80px -20px #000a;
+  }
+  dialog::backdrop { background: #0B062899; backdrop-filter: blur(3px); }
+  dialog h3 { margin: 0 0 .5rem; font-size: 1.35rem; }
+  dialog p { margin: 0 0 1rem; color: var(--muted); line-height: 1.45; }
+  dialog label { display: flex; gap: .5rem; align-items: center; font-weight: 600; margin-bottom: 1.25rem; }
+  dialog input { width: 1.1rem; height: 1.1rem; flex: none; accent-color: var(--pink); }
+  .dialog-actions { display: flex; gap: .6rem; justify-content: flex-end; flex-wrap: wrap; }
+  .btn-confirm { background: var(--pink); color: var(--pink-ink); border-color: var(--pink); }
+  .btn-confirm:hover { border-color: var(--ink) !important; }
+
+  .fields { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: .5rem; }
+  @media (max-width: 480px) { .fields { grid-template-columns: 1fr; } }
+  dialog label.field { display: flex; flex-direction: column; align-items: stretch; gap: .35rem; margin: 0; }
+  dialog .field input {
+    width: 100%; height: auto; font: inherit; font-family: var(--display); font-size: 1.6rem;
+    padding: .35rem .6rem; border-radius: 10px; border: 2px solid var(--line);
+    background: var(--cell); color: var(--ink);
+  }
+  dialog .field input:disabled { opacity: .5; }
+  dialog .field small { color: var(--muted); font-weight: 400; font-size: .85rem; }
+  .field-error { color: var(--pink) !important; font-weight: 600; min-height: 1.2em; margin: .25rem 0 1rem !important; }
+  .dialog-actions .link-btn { margin-right: auto; align-self: center; }
+  .reel-window.wide { font-size: clamp(3.2rem, 7.2vw, 8.4rem); }
+  .grid { grid-template-columns: repeat(var(--cols, 10), 1fr); }
+  .grid.dense { gap: 3px; }
+  /* fewer columns when --cols of them can't fit, so no ticket is pushed out of view sideways */
+  .grid.dense.scroll { grid-template-columns: repeat(auto-fill, minmax(max(2rem, calc((100% - 8px - (var(--cols) - 1) * 3px) / var(--cols))), 1fr)); }
+  @media (max-width: 1120px) {
+    .grid.dense { grid-template-columns: repeat(auto-fill, minmax(max(2rem, calc((100% - 8px - (var(--cols) - 1) * 3px) / var(--cols))), 1fr)); }
+  }
+  .grid.dense .cell { font-size: clamp(.55rem, .75vw, .8rem); border-radius: 4px; border-width: 1px; }
+  .grid.dense .cell.drawn::after { font-size: .55rem; top: -6px; right: -5px; }
+  .grid.scroll { max-height: min(70vh, 640px); overflow-y: auto; padding: 8px 6px 4px 2px; }
+  .stubs.compact { gap: .45rem; }
+  .stubs.compact .stub { min-height: 3.3rem; grid-template-columns: 4.2rem 1fr; --notch: 10px; }
+  .stubs.compact .stub .rank { font-size: .82rem; padding: .35rem .2rem; }
+  .stubs.compact .stub .rank b { font-size: 1.2rem; }
+  .stubs.compact .stub .num { font-size: clamp(1.5rem, 2.2vw, 2rem); }
+  .stubs.two { grid-template-columns: 1fr 1fr; }
+  .stubs.two .stub { grid-template-columns: 3.4rem 1fr; }
+  .stubs.two .stub .rank .word { display: none; }
+  .stubs.two .stub .rank b { font-size: 1.15rem; }
+
+  .stub .body { min-width: 0; text-align: center; padding: .35rem .8rem; overflow-wrap: anywhere; }
+  .stub .num { line-height: 1.15; }
+  .stub .prize-name { font-weight: 800; font-size: .95rem; }
+  .stub .buyer { font-weight: 600; font-size: .95rem; color: var(--muted); }
+  .stub.filled .prize-name, .stub.filled .buyer { color: #1C1150; }
+  .stubs.two .stub .body { padding: .25rem .5rem; }
+  .stubs.two .prize-name, .stubs.two .buyer { font-size: .78rem; }
+
+  dialog.wide-dialog { max-width: 34rem; }
+  dialog:modal { overscroll-behavior: contain; }
+  dialog select, dialog textarea {
+    width: 100%; font: inherit; padding: .5rem .6rem; border-radius: 10px;
+    border: 2px solid var(--line); background: var(--cell); color: var(--ink);
+  }
+  dialog textarea { resize: vertical; min-height: 12rem; line-height: 1.5; }
+  dialog select:disabled { opacity: .5; }
+  dialog .fields { margin-bottom: 1rem; }
+  dialog .field.text input { font-family: var(--body); font-size: 1rem; }
+  dialog .span { grid-column: 1 / -1; }
+  dialog label.check { margin-bottom: .75rem; }
+  dialog fieldset { border: none; padding: 0; margin: 0 0 .5rem; min-width: 0; }
+  dialog legend { font-weight: 800; padding: 0; margin-bottom: .6rem; }
+
+  #confetti { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 50; }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .bulb { animation: none; background: #FFE18A; }
+    .marquee.won .bulb, .reel-item.landed, .stub.fresh, .cell.flash { animation: none; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1 id="title" contenteditable="true" spellcheck="false" data-i18n-label="titleLabel">Sorteo</h1>
+  <div class="tools">
+    <button type="button" class="tool" id="muteBtn" aria-pressed="false">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4V5z"/><path class="wave" d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/><path class="x" d="m22 9-6 6M16 9l6 6" style="display:none"/></svg>
+      <span></span>
+    </button>
+    <button type="button" class="tool" id="settingsBtn">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>
+      <span data-i18n="settings">Ajustes</span>
+    </button>
+    <button type="button" class="tool" id="fsBtn">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3"/></svg>
+      <span></span>
+    </button>
+    <button type="button" class="tool danger" id="resetBtn">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+      <span data-i18n="reset">Reiniciar sorteo</span>
+    </button>
+  </div>
+</header>
+
+<main>
+  <section class="stage" data-i18n-label="stageLabel">
+    <div class="marquee" id="marquee">
+      <div class="bulbs top" data-n="16"></div>
+      <div class="bulbs right" data-n="6"></div>
+      <div class="bulbs bottom" data-n="16"></div>
+      <div class="bulbs left" data-n="6"></div>
+      <div class="reel-window" aria-hidden="true">
+        <div class="reel-band"></div>
+        <div class="reel-strip" id="strip"></div>
+      </div>
+    </div>
+    <div class="controls">
+      <button type="button" class="draw-btn" id="drawBtn"></button>
+      <button type="button" class="tool" id="autoStart" data-i18n="autoStart" hidden></button>
+    </div>
+    <div class="auto-panel" id="autoPanel" hidden>
+      <span class="countdown" id="countdown"></span>
+      <button type="button" class="tool btn-confirm" id="autoCancel" data-i18n="autoCancel"></button>
+    </div>
+    <p class="status" id="status" aria-live="polite"></p>
+    <button type="button" class="link-btn" id="redrawBtn" data-i18n="redraw" hidden></button>
+  </section>
+
+  <section class="winners" aria-labelledby="winnersHead">
+    <h2 id="winnersHead"></h2>
+    <ol class="stubs" id="stubs"></ol>
+    <div class="row export" id="exportRow" hidden>
+      <button type="button" class="tool" id="copyBtn" data-i18n="copy"></button>
+      <button type="button" class="tool" id="csvBtn" data-i18n="csv"></button>
+    </div>
+  </section>
+
+  <section class="board" aria-labelledby="boardHead">
+    <div class="board-meta">
+      <h2 id="boardHead" data-i18n="tickets">Boletos</h2>
+      <span class="count" id="count"></span>
+    </div>
+    <p class="hint" id="hint"></p>
+    <div class="bulk" id="bulk">
+      <div class="row">
+        <button type="button" class="tool" id="allSold" data-i18n="allSold"></button>
+        <button type="button" class="tool" id="allUnsold" data-i18n="allUnsold"></button>
+      </div>
+      <label for="range" data-i18n="rangeLabel"></label>
+      <div class="row">
+        <input type="text" id="range" autocomplete="off" placeholder="1-40, 55" aria-describedby="rangeError">
+        <button type="button" class="tool" id="rangeSold" data-i18n="rangeSold"></button>
+        <button type="button" class="tool" id="rangeUnsold" data-i18n="rangeUnsold"></button>
+      </div>
+      <p class="field-error" id="rangeError" role="alert"></p>
+    </div>
+    <div class="grid" id="grid" role="group"></div>
+    <div class="legend">
+      <span><i></i><span data-i18n="legendIn"></span></span>
+      <span><i class="ex"></i><span data-i18n="legendUnsold"></span></span>
+      <span><i class="dr"></i><span data-i18n="legendWinner"></span></span>
+      <span id="legendVoid" hidden><i class="vd"></i><span data-i18n="legendVoid"></span></span>
+    </div>
+    <div class="row board-actions">
+      <button type="button" class="tool" id="namesBtn" data-i18n="namesBtn"></button>
+      <button type="button" class="tool" id="salesBtn"></button>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <span data-i18n="footKeys"></span> <kbd data-i18n="kbdSpace"></kbd> <span data-i18n="footDraw"></span>,
+  <kbd>M</kbd> <span data-i18n="footSound"></span>, <kbd>F</kbd> <span data-i18n="footFull"></span>.
+  <span data-i18n="footSaved"></span>
+</footer>
+<p class="warn" id="storageWarn" role="alert" data-i18n="storageWarn" hidden></p>
+
+<dialog id="resetDialog" aria-labelledby="resetHead">
+  <div class="dialog-body">
+    <h3 id="resetHead" data-i18n="resetHead"></h3>
+    <p id="resetMsg"></p>
+    <fieldset>
+      <legend data-i18n="tickets"></legend>
+      <label class="check"><input type="radio" name="resetTickets" id="resetTicketsKeep" value="keep" checked> <span data-i18n="resetTicketsKeep"></span></label>
+      <label class="check"><input type="radio" name="resetTickets" id="resetTicketsUnsold" value="unsold"> <span data-i18n="resetTicketsUnsold"></span></label>
+      <label class="check"><input type="radio" name="resetTickets" id="resetTicketsSold" value="sold"> <span data-i18n="resetTicketsSold"></span></label>
+    </fieldset>
+    <label class="check"><input type="checkbox" id="resetNames"> <span data-i18n="resetNames"></span></label>
+    <div class="dialog-actions">
+      <button type="button" class="tool" id="resetCancel" data-i18n="resetKeep"></button>
+      <button type="button" class="tool btn-confirm" id="resetConfirm" data-i18n="reset"></button>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="redrawDialog" aria-labelledby="redrawHead">
+  <div class="dialog-body">
+    <h3 id="redrawHead" data-i18n="redrawHead"></h3>
+    <p id="redrawMsg"></p>
+    <div class="dialog-actions">
+      <button type="button" class="tool" id="redrawCancel" data-i18n="cancel"></button>
+      <button type="button" class="tool btn-confirm" id="redrawConfirm" data-i18n="redrawConfirm"></button>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="namesDialog" class="wide-dialog" aria-labelledby="namesHead">
+  <div class="dialog-body">
+    <h3 id="namesHead" data-i18n="namesBtn"></h3>
+    <p id="namesNote" data-i18n="namesNote"></p>
+    <textarea id="namesText" aria-labelledby="namesHead" aria-describedby="namesNote namesError" spellcheck="false" placeholder="12 Ana Pérez"></textarea>
+    <p class="field-error" id="namesError" role="alert"></p>
+    <div class="dialog-actions">
+      <button type="button" class="tool" id="namesCancel" data-i18n="cancel"></button>
+      <button type="button" class="tool btn-confirm" id="namesSave" data-i18n="save"></button>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="settingsDialog" class="wide-dialog" aria-labelledby="settingsHead">
+  <div class="dialog-body">
+    <h3 id="settingsHead" data-i18n="settingsHead"></h3>
+    <p id="settingsNote"></p>
+    <div class="fields">
+      <label class="field span" for="setLang">
+        <span data-i18n="langLabel"></span>
+        <select id="setLang">
+          <option value="es" lang="es">Español</option>
+          <option value="en" lang="en">English</option>
+        </select>
+      </label>
+      <label class="field" for="setTickets">
+        <span data-i18n="ticketsLabel"></span>
+        <input type="number" id="setTickets" min="2" max="1000" step="1" inputmode="numeric">
+        <small data-i18n="ticketsHelp"></small>
+      </label>
+      <label class="field" for="setWinners">
+        <span data-i18n="winnersLabel"></span>
+        <input type="number" id="setWinners" min="1" max="25" step="1" inputmode="numeric">
+        <small data-i18n="winnersHelp"></small>
+      </label>
+      <label class="field span" for="setOrder">
+        <span data-i18n="orderLabel"></span>
+        <select id="setOrder">
+          <option value="first" data-i18n="orderFirst"></option>
+          <option value="last" data-i18n="orderLast"></option>
+        </select>
+      </label>
+      <label class="field" for="setSpin">
+        <span data-i18n="spinLabel"></span>
+        <input type="number" id="setSpin" min="3" max="20" step="1" inputmode="numeric">
+        <small data-i18n="spinHelp"></small>
+      </label>
+      <label class="field" for="setAutoSecs">
+        <span data-i18n="autoSecsLabel"></span>
+        <input type="number" id="setAutoSecs" min="3" max="300" step="1" inputmode="numeric">
+        <small data-i18n="autoSecsHelp"></small>
+      </label>
+    </div>
+    <label class="check"><input type="checkbox" id="setAuto"> <span data-i18n="autoLabel"></span></label>
+    <fieldset>
+      <legend data-i18n="prizesLabel"></legend>
+      <div class="fields" id="prizeFields"></div>
+    </fieldset>
+    <p class="field-error" id="settingsError" role="alert"></p>
+    <div class="dialog-actions">
+      <button type="button" class="link-btn" id="settingsDefaults" data-i18n="defaults"></button>
+      <button type="button" class="tool" id="settingsCancel" data-i18n="cancel"></button>
+      <button type="button" class="tool btn-confirm" id="settingsApply" data-i18n="save"></button>
+    </div>
+  </div>
+</dialog>
+
+<canvas id="confetti" aria-hidden="true"></canvas>
+
+<script>
+(() => {
+  "use strict";
+  const DEFAULTS = { total: 100, winners: 5, order: "first", spinSecs: 8, autoOn: false, autoSecs: 10 };
+  const MIN_TOTAL = 2, MAX_TOTAL = 1000, MAX_WINNERS = 25;
+  const MIN_SPIN = 3, MAX_SPIN = 20, MIN_AUTO = 3, MAX_AUTO = 300;
+  const MAX_TITLE = 120, MAX_NAME = 60;
+  let TOTAL = DEFAULTS.total, WINNERS = DEFAULTS.winners;
+  const STORE_KEY = "raffle-draw-100-v1"; // unchanged so progress saved by the earlier version carries over
+  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  /* ---------- Languages ---------- */
+  const STRINGS = {
+    es: {
+      defaultTitle: "Sorteo", titleLabel: "Nombre del evento, haz clic para editarlo",
+      soundOn: "Sonido activado", soundOff: "Sonido desactivado", settings: "Ajustes",
+      fullscreen: "Pantalla completa", exitFullscreen: "Salir de pantalla completa", reset: "Reiniciar sorteo",
+      stageLabel: "Sorteo",
+      drawNth: o => `Sortear ${o} premio`, drawOne: "Sortear ganador", drawing: "Sorteando…",
+      allDrawnBtn: n => n === 1 ? "Ganador sorteado" : `${n} ganadores sorteados`,
+      autoStart: "Iniciar sorteo automático", autoCancel: "Cancelar sorteo automático",
+      autoRunning: "Sorteo automático en marcha", autoNext: s => `Siguiente sorteo en ${s} s`,
+      autoStarted: "Sorteo automático iniciado.", autoCancelled: "Sorteo automático cancelado.",
+      statusDrawing: o => `Sorteando el ${o} premio…`,
+      statusReady: (n, o) => `${n === 1 ? "1 boleto" : `${n} boletos`} en el sorteo. Todo listo para el ${o} premio.`,
+      statusReadyOne: n => `${n} boletos en el sorteo. Todo listo para sortear.`,
+      statusTooFew: n => n === 1 ? "Debe haber al menos 1 boleto en el sorteo. Marca boletos como vendidos." : `Debe haber al menos ${n} boletos en el sorteo. Marca más boletos como vendidos.`,
+      statusWins: (who, o, prize) => `¡El boleto ${who} gana el ${o} premio${prize ? `: ${prize}` : ""}!`,
+      statusWinsOne: (who, prize) => `¡El boleto ${who} gana${prize ? `: ${prize}` : ""}!`,
+      statusAllDone: n => `¡Ya están los ${n} ganadores!`,
+      statusExhausted: "No quedan boletos en el sorteo.",
+      statusVoided: (n, o) => `Boleto ${n} anulado. Vuelve a sortear el ${o} premio.`,
+      redraw: "Ganador ausente: repetir", redrawHead: "¿Anular el último ganador?",
+      redrawMsg: (n, o) => `El boleto ${n} pierde el ${o} premio y queda fuera del sorteo. Después podrás sortear ese premio otra vez. Esto no se puede deshacer.`,
+      redrawNone: "No quedan otros boletos en el sorteo, así que no se puede repetir este premio.",
+      redrawConfirm: "Anular ganador",
+      winner: "Ganador", winnersN: n => `Ganadores (${n})`, prizeWord: "premio",
+      copy: "Copiar resultados", csv: "Descargar CSV",
+      copied: "Resultados copiados.", copyFailed: "No se pudo copiar. Usa «Descargar CSV».",
+      tickets: "Boletos", inDraw: n => `${n} en el sorteo`,
+      hintOpen: "Antes del primer sorteo, haz clic en un boleto para marcarlo como vendido o no vendido.",
+      hintLocked: "El tablero se bloquea al empezar a sortear. Los boletos dorados han ganado.",
+      allSold: "Marcar todos vendidos", allUnsold: "Marcar todos no vendidos",
+      rangeLabel: "Marcar por rango", rangeSold: "Vendidos", rangeUnsold: "No vendidos",
+      rangeError: n => `Escribe números o rangos del 1 al ${n}, por ejemplo: 1-40, 55.`,
+      gridLabel: n => `Boletos del 1 al ${n}`,
+      cellWin: (n, o) => `Boleto ${n}, ganador del ${o} premio`, cellUnsold: n => `Boleto ${n}, no vendido`,
+      cellIn: n => `Boleto ${n}, en el sorteo`, cellVoid: n => `Boleto ${n}, anulado`,
+      legendIn: "En el sorteo", legendUnsold: "No vendido", legendWinner: "Ganador", legendVoid: "Anulado",
+      namesBtn: "Nombres de compradores", closeSales: "Cerrar venta", reopenSales: "Reabrir venta",
+      namesNote: "Una línea por boleto: número y nombre. Los nombres se guardan en este navegador y se incluyen al exportar. No cambian si un boleto está vendido.",
+      namesBadLine: l => `Línea ${l}: escribe el número del boleto y el nombre.`,
+      namesBadTicket: (l, n) => `Línea ${l}: el boleto debe estar entre 1 y ${n}.`,
+      namesDuplicate: (l, n) => `Línea ${l}: el boleto ${n} está repetido.`,
+      footKeys: "Teclado:", kbdSpace: "Espacio", footDraw: "sortea el siguiente ganador",
+      footSound: "activa o desactiva el sonido", footFull: "cambia a pantalla completa",
+      footSaved: "El progreso se guarda en este navegador, así que al recargar no se pierden los ganadores.",
+      storageWarn: "Este navegador no permite guardar. Si recargas la página, se perderán el progreso y los ajustes.",
+      resetHead: "¿Reiniciar el sorteo?",
+      resetMsgSome: list => `Se borrarán todos los resultados (boletos ${list}) para volver a empezar. Esto no se puede deshacer.`,
+      resetMsgNone: "Todavía no se ha sorteado nada.",
+      resetTicketsKeep: "Dejar como están", resetTicketsUnsold: "Marcar todos como no vendidos", resetTicketsSold: "Marcar todos como vendidos",
+      resetNames: "Borrar también los nombres de compradores",
+      resetKeep: "No reiniciar", cancel: "Cancelar", save: "Guardar",
+      settingsHead: "Ajustes del sorteo",
+      settingsOpen: "Los boletos por encima del nuevo total se descartan.",
+      settingsLocked: "El número de boletos, el de ganadores y el orden se bloquean al empezar. Reinicia el sorteo para cambiarlos.",
+      langLabel: "Idioma", ticketsLabel: "Número de boletos", ticketsHelp: "Numerados desde 1. Máximo 1000.",
+      winnersLabel: "Número de ganadores", winnersHelp: "Máximo 25, y menos que los boletos.",
+      orderLabel: "Orden de los premios", orderFirst: "Primero el 1.er premio", orderLast: "El premio mayor al final",
+      spinLabel: "Duración del giro (s)", spinHelp: "De 3 a 20 segundos.",
+      autoLabel: "Permitir sorteo automático", autoSecsLabel: "Pausa automática (s)", autoSecsHelp: "De 3 a 300 segundos entre sorteos.",
+      prizesLabel: "Nombres de los premios (opcional)", prizeField: o => `${o} premio`,
+      defaults: "Restaurar valores predeterminados",
+      errTickets: (a, b) => `Los boletos deben ser un número entero de ${a} a ${b}.`,
+      errWinners: (a, b) => `Los ganadores deben ser un número entero de ${a} a ${b}.`,
+      errMore: "Debe haber más boletos que ganadores.",
+      errSpin: (a, b) => `La duración del giro debe ser un número entero de ${a} a ${b}.`,
+      errAuto: (a, b) => `La pausa automática debe ser un número entero de ${a} a ${b}.`,
+      colEvent: "Evento", colPrize: "Premio", colPrizeName: "Nombre del premio", colTicket: "Boleto",
+      colBuyer: "Comprador", colTime: "Fecha y hora", colStatus: "Estado",
+      stWinner: "Ganador", stVoid: "Anulado",
+      lineWinner: (o, prize, n) => `${o} premio${prize ? ` (${prize})` : ""}: boleto ${n}`,
+      voidHeading: "Anulados:"
+    },
+    en: {
+      defaultTitle: "Raffle draw", titleLabel: "Event name, click to edit",
+      soundOn: "Sound on", soundOff: "Sound off", settings: "Settings",
+      fullscreen: "Full screen", exitFullscreen: "Exit full screen", reset: "Reset raffle",
+      stageLabel: "Draw",
+      drawNth: o => `Draw ${o} prize`, drawOne: "Draw the winner", drawing: "Drawing…",
+      allDrawnBtn: n => n === 1 ? "Winner drawn" : `All ${n} winners drawn`,
+      autoStart: "Start auto draw", autoCancel: "Cancel auto draw",
+      autoRunning: "Auto draw running", autoNext: s => `Next draw in ${s} s`,
+      autoStarted: "Auto draw started.", autoCancelled: "Auto draw cancelled.",
+      statusDrawing: o => `Drawing the ${o} prize…`,
+      statusReady: (n, o) => `${n === 1 ? "1 ticket" : `${n} tickets`} in the draw. Ready for the ${o} prize.`,
+      statusReadyOne: n => `${n} tickets in the draw. Ready to draw.`,
+      statusTooFew: n => n === 1 ? "At least 1 ticket must be in the draw. Mark tickets as sold." : `At least ${n} tickets must be in the draw. Mark more tickets as sold.`,
+      statusWins: (who, o, prize) => `Ticket ${who} wins the ${o} prize${prize ? `: ${prize}` : ""}!`,
+      statusWinsOne: (who, prize) => `Ticket ${who} wins${prize ? `: ${prize}` : ""}!`,
+      statusAllDone: n => `That’s all ${n} winners!`,
+      statusExhausted: "No tickets are left in the draw.",
+      statusVoided: (n, o) => `Ticket ${n} voided. Draw the ${o} prize again.`,
+      redraw: "Winner absent: redraw", redrawHead: "Void the last winner?",
+      redrawMsg: (n, o) => `Ticket ${n} loses the ${o} prize and leaves the draw. You can then draw that prize again. This can’t be undone.`,
+      redrawNone: "No other tickets are left in the draw, so this prize can’t be redrawn.",
+      redrawConfirm: "Void winner",
+      winner: "Winner", winnersN: n => `Winners (${n})`, prizeWord: "prize",
+      copy: "Copy results", csv: "Download CSV",
+      copied: "Results copied.", copyFailed: "Couldn’t copy. Use “Download CSV” instead.",
+      tickets: "Tickets", inDraw: n => `${n} in the draw`,
+      hintOpen: "Before the first draw, click a ticket to mark it sold or unsold.",
+      hintLocked: "The board is locked once drawing starts. Gold tickets have won.",
+      allSold: "Mark all sold", allUnsold: "Mark all unsold",
+      rangeLabel: "Mark by range", rangeSold: "Sold", rangeUnsold: "Unsold",
+      rangeError: n => `Enter numbers or ranges from 1 to ${n}, for example: 1-40, 55.`,
+      gridLabel: n => `Tickets 1 to ${n}`,
+      cellWin: (n, o) => `Ticket ${n}, ${o} prize winner`, cellUnsold: n => `Ticket ${n}, unsold`,
+      cellIn: n => `Ticket ${n}, in the draw`, cellVoid: n => `Ticket ${n}, voided`,
+      legendIn: "In the draw", legendUnsold: "Unsold", legendWinner: "Winner", legendVoid: "Voided",
+      namesBtn: "Buyer names", closeSales: "Close sales", reopenSales: "Reopen sales",
+      namesNote: "One line per ticket: number, then name. Names are saved in this browser and included in exports. They don’t change whether a ticket is sold.",
+      namesBadLine: l => `Line ${l}: enter the ticket number and the name.`,
+      namesBadTicket: (l, n) => `Line ${l}: the ticket must be from 1 to ${n}.`,
+      namesDuplicate: (l, n) => `Line ${l}: ticket ${n} is listed twice.`,
+      footKeys: "Keyboard:", kbdSpace: "Space", footDraw: "draws the next winner",
+      footSound: "toggles sound", footFull: "toggles full screen",
+      footSaved: "Progress is saved in this browser, so a refresh won’t lose the winners.",
+      storageWarn: "This browser isn’t allowing saves. Refreshing the page will lose progress and settings.",
+      resetHead: "Reset the raffle?",
+      resetMsgSome: list => `This clears every result (tickets ${list}) so the draw can start again. This can’t be undone.`,
+      resetMsgNone: "Nothing has been drawn yet.",
+      resetTicketsKeep: "Keep as they are", resetTicketsUnsold: "Mark all unsold", resetTicketsSold: "Mark all sold",
+      resetNames: "Also clear buyer names",
+      resetKeep: "Don’t reset", cancel: "Cancel", save: "Save",
+      settingsHead: "Draw settings",
+      settingsOpen: "Tickets above a new total are dropped.",
+      settingsLocked: "Ticket count, winner count and prize order are locked once drawing starts. Reset the raffle to change them.",
+      langLabel: "Language", ticketsLabel: "Number of tickets", ticketsHelp: "Numbered from 1. Up to 1,000.",
+      winnersLabel: "Number of winners", winnersHelp: "Up to 25, and fewer than the tickets.",
+      orderLabel: "Prize order", orderFirst: "1st prize first", orderLast: "Grand prize last",
+      spinLabel: "Spin time (s)", spinHelp: "3 to 20 seconds.",
+      autoLabel: "Allow auto draw", autoSecsLabel: "Auto pause (s)", autoSecsHelp: "3 to 300 seconds between draws.",
+      prizesLabel: "Prize names (optional)", prizeField: o => `${o} prize`,
+      defaults: "Restore defaults",
+      errTickets: (a, b) => `Tickets must be a whole number from ${a} to ${b}.`,
+      errWinners: (a, b) => `Winners must be a whole number from ${a} to ${b}.`,
+      errMore: "There must be more tickets than winners.",
+      errSpin: (a, b) => `Spin time must be a whole number from ${a} to ${b}.`,
+      errAuto: (a, b) => `Auto pause must be a whole number from ${a} to ${b}.`,
+      colEvent: "Event", colPrize: "Prize", colPrizeName: "Prize name", colTicket: "Ticket",
+      colBuyer: "Buyer", colTime: "Date and time", colStatus: "Status",
+      stWinner: "Winner", stVoid: "Voided",
+      lineWinner: (o, prize, n) => `${o} prize${prize ? ` (${prize})` : ""}: ticket ${n}`,
+      voidHeading: "Voided:"
+    }
+  };
+  const t = (key, ...args) => {
+    const v = STRINGS[state.lang][key];
+    return typeof v === "function" ? v(...args) : v;
+  };
+  const enOrd = n => {
+    const s = ["th", "st", "nd", "rd"], v = n % 100;
+    return n + (s[(v - 20) % 10] || s[v] || s[0]);
+  };
+  // ord() goes before "premio"/"prize" (1.er, 2.º); badge() stands alone (1.º)
+  const ord = n => state.lang === "en" ? enOrd(n) : (n % 10 === 1 || n % 10 === 3) && n % 100 !== 11 ? `${n}.er` : `${n}.º`;
+  const badge = n => state.lang === "en" ? enOrd(n) : `${n}.º`;
+
+  const $ = id => document.getElementById(id);
+  const els = {};
+  ["title", "strip", "marquee", "drawBtn", "autoStart", "autoPanel", "countdown", "autoCancel", "status", "redrawBtn",
+    "winnersHead", "stubs", "exportRow", "copyBtn", "csvBtn", "count", "hint", "bulk", "allSold", "allUnsold", "range",
+    "rangeSold", "rangeUnsold", "rangeError", "grid", "legendVoid", "namesBtn", "salesBtn", "storageWarn", "muteBtn", "settingsBtn",
+    "fsBtn", "resetBtn", "confetti", "resetDialog", "resetMsg", "resetTicketsKeep", "resetNames", "resetCancel",
+    "resetConfirm", "redrawDialog", "redrawMsg", "redrawCancel", "redrawConfirm", "namesDialog", "namesText",
+    "namesError", "namesCancel", "namesSave", "settingsDialog", "settingsNote", "setLang", "setTickets", "setWinners",
+    "setOrder", "setSpin", "setAutoSecs", "setAuto", "prizeFields", "settingsError", "settingsDefaults",
+    "settingsCancel", "settingsApply"
+  ].forEach(id => { els[id] = $(id); });
+
+  /* ---------- State ---------- */
+  const state = {
+    title: null, lang: "es", muted: false,
+    order: DEFAULTS.order, spinSecs: DEFAULTS.spinSecs, autoOn: DEFAULTS.autoOn, autoSecs: DEFAULTS.autoSecs,
+    excluded: new Set(),
+    salesClosed: false, // hides the sales tools and locks the board
+    winners: [],   // { ticket, prize, at } in the order drawn
+    voided: [],    // { ticket, prize, at, voidedAt }
+    pending: null, // winner already picked while the reel is still spinning
+    prizes: [],    // prize names, index = prize - 1
+    names: {}      // ticket number -> buyer name
+  };
+  let spinning = false;
+  let auto = null;  // { timer, deadline } while an auto draw is running
+  let notice = "";  // one-off message shown (and announced) in the status line
+
+  function save() {
+    try {
+      localStorage.setItem(STORE_KEY, JSON.stringify({
+        v: 2, title: state.title, lang: state.lang, muted: state.muted,
+        total: TOTAL, winnersCount: WINNERS, order: state.order, spinSecs: state.spinSecs,
+        autoOn: state.autoOn, autoSecs: state.autoSecs,
+        excluded: [...state.excluded], salesClosed: state.salesClosed, winners: state.winners, voided: state.voided, pending: state.pending,
+        prizes: state.prizes, names: state.names
+      }));
+      els.storageWarn.hidden = true;
+    } catch (e) { els.storageWarn.hidden = false; /* the draw still works, it just won't survive a refresh */ }
+  }
+
+  const intIn = (v, min, max) => Number.isInteger(v) && v >= min && v <= max;
+
+  function load() {
+    let d;
+    try {
+      const raw = localStorage.getItem(STORE_KEY);
+      if (!raw) return;
+      d = JSON.parse(raw);
+    } catch (e) { return; /* ignore corrupt or unavailable storage */ }
+    if (!d || typeof d !== "object") return;
+
+    if (intIn(d.total, MIN_TOTAL, MAX_TOTAL)) TOTAL = d.total;
+    const maxWinners = Math.min(MAX_WINNERS, TOTAL - 1);
+    WINNERS = intIn(d.winnersCount, 1, maxWinners) ? d.winnersCount : Math.min(DEFAULTS.winners, maxWinners);
+
+    // The earlier version always stored a title, so its untouched default counts as "no custom title".
+    if (typeof d.title === "string" && d.title.trim() && !(d.v !== 2 && d.title === "Raffle draw")) state.title = d.title.slice(0, MAX_TITLE);
+    if (d.lang === "es" || d.lang === "en") state.lang = d.lang;
+    state.muted = !!d.muted;
+    if (d.order === "first" || d.order === "last") state.order = d.order;
+    if (intIn(d.spinSecs, MIN_SPIN, MAX_SPIN)) state.spinSecs = d.spinSecs;
+    state.autoOn = d.autoOn === true;
+    state.salesClosed = d.salesClosed === true;
+    if (intIn(d.autoSecs, MIN_AUTO, MAX_AUTO)) state.autoSecs = d.autoSecs;
+
+    const isTicket = n => intIn(n, 1, TOTAL);
+    if (Array.isArray(d.excluded)) state.excluded = new Set(d.excluded.filter(isTicket));
+    if (Array.isArray(d.prizes)) state.prizes = d.prizes.slice(0, MAX_WINNERS).map(p => typeof p === "string" ? p.slice(0, MAX_NAME) : "");
+    if (d.names && typeof d.names === "object") {
+      for (const [k, v] of Object.entries(d.names)) {
+        if (isTicket(Number(k)) && typeof v === "string" && v.trim()) state.names[Number(k)] = v.trim().slice(0, MAX_NAME);
+      }
+    }
+
+    const used = new Set(), taken = new Set();
+    const time = v => Number.isFinite(v) ? v : null;
+    const addWinner = w => {
+      if (!w || !isTicket(w.ticket) || !intIn(w.prize, 1, WINNERS) || used.has(w.ticket) || taken.has(w.prize)) return;
+      used.add(w.ticket); taken.add(w.prize);
+      state.winners.push({ ticket: w.ticket, prize: w.prize, at: time(w.at) });
+    };
+    // The earlier version stored winners as plain ticket numbers, 1st prize first.
+    if (Array.isArray(d.winners)) d.winners.forEach((w, i) => addWinner(typeof w === "number" ? { ticket: w, prize: i + 1 } : w));
+    if (Array.isArray(d.voided)) {
+      for (const w of d.voided) {
+        if (!w || !isTicket(w.ticket) || !intIn(w.prize, 1, WINNERS) || used.has(w.ticket)) continue;
+        used.add(w.ticket);
+        state.voided.push({ ticket: w.ticket, prize: w.prize, at: time(w.at), voidedAt: time(w.voidedAt) });
+      }
+    }
+    addWinner(d.pending); // the page was closed or refreshed mid-spin: that pick stands
+  }
+
+  /* ---------- Cryptographically strong, unbiased random integer in [0, n) ---------- */
+  function secureInt(n) {
+    const limit = Math.floor(0x100000000 / n) * n; // rejection sampling removes modulo bias
+    const buf = new Uint32Array(1);
+    let x;
+    do { crypto.getRandomValues(buf); x = buf[0]; } while (x >= limit);
+    return x % n;
+  }
+
+  /* ---------- Derived state ---------- */
+  const winnerOf = n => state.winners.find(w => w.ticket === n);
+  const winnerFor = prize => state.winners.find(w => w.prize === prize);
+  const isVoided = n => state.voided.some(w => w.ticket === n);
+  const lastWinner = () => state.winners[state.winners.length - 1];
+  const eligible = () => {
+    const out = [];
+    for (let n = 1; n <= TOTAL; n++) if (!state.excluded.has(n) && !winnerOf(n) && !isVoided(n)) out.push(n);
+    return out;
+  };
+  const soldCount = () => TOTAL - state.excluded.size;
+  const started = () => spinning || state.winners.length > 0 || state.voided.length > 0;
+  const isDone = () => state.winners.length >= WINNERS;
+  const tooFew = () => !started() && soldCount() < WINNERS;
+  const canDraw = () => !spinning && !isDone() && !tooFew() && eligible().length > 0;
+  const busy = () => spinning || auto !== null;
+  function nextPrize() {
+    for (let i = 0; i < WINNERS; i++) {
+      const p = state.order === "last" ? WINNERS - i : i + 1;
+      if (!winnerFor(p)) return p;
+    }
+    return null;
+  }
+  const prizeName = p => state.prizes[p - 1] || "";
+  const voidAwaitingRedraw = () => {
+    const v = state.voided[state.voided.length - 1];
+    return v && !winnerFor(v.prize) ? v : null;
+  };
+  const withBuyer = n => state.names[n] ? `${n} (${state.names[n]})` : String(n);
+  const displayTitle = () => state.title || t("defaultTitle");
+
+  /* ---------- Marquee bulbs ---------- */
+  let k = 0;
+  document.querySelectorAll(".bulbs").forEach(row => {
+    const n = +row.dataset.n;
+    const reverse = row.classList.contains("bottom") || row.classList.contains("left");
+    const bulbs = [];
+    for (let i = 0; i < n; i++) {
+      const b = document.createElement("span");
+      b.className = "bulb";
+      bulbs.push(b);
+    }
+    (reverse ? bulbs.slice().reverse() : bulbs).forEach(b => b.style.setProperty("--k", (k++) % 4));
+    bulbs.forEach(b => row.appendChild(b));
+  });
+
+  /* ---------- Ticket grid ---------- */
+  let cells = [];
+  function buildGrid() {
+    cells = [];
+    els.grid.textContent = "";
+    const cols = TOTAL <= 100 ? 10 : TOTAL <= 300 ? 15 : 20;
+    els.grid.style.setProperty("--cols", cols);
+    els.grid.classList.toggle("dense", TOTAL > 100);
+    els.grid.classList.toggle("scroll", TOTAL > 300);
+    const frag = document.createDocumentFragment();
+    for (let n = 1; n <= TOTAL; n++) {
+      const c = document.createElement("button");
+      c.type = "button";
+      c.className = "cell";
+      c.textContent = n;
+      c.addEventListener("click", () => toggleExcluded(n));
+      frag.appendChild(c);
+      cells[n] = c;
+    }
+    els.grid.appendChild(frag);
+    document.querySelector(".reel-window").classList.toggle("wide", TOTAL >= 1000);
+  }
+  const boardLocked = () => state.salesClosed || started() || auto !== null;
+  function toggleExcluded(n) {
+    if (boardLocked()) return;
+    state.excluded.has(n) ? state.excluded.delete(n) : state.excluded.add(n);
+    changed();
+  }
+  function changed() { notice = ""; save(); render(); }
+
+  /* ---------- Bulk and range marking ---------- */
+  function markTickets(numbers, sold) {
+    if (boardLocked()) return;
+    numbers.forEach(n => sold ? state.excluded.delete(n) : state.excluded.add(n));
+    changed();
+  }
+  const allTickets = () => Array.from({ length: TOTAL }, (_, i) => i + 1);
+  function parseRange(text) {
+    const out = [];
+    const parts = text.split(/[,;]/).map(s => s.trim()).filter(Boolean);
+    for (const part of parts) {
+      const m = part.match(/^(\d+)(?:\s*[-–—]\s*(\d+))?$/);
+      if (!m) return null;
+      const a = Number(m[1]), b = m[2] === undefined ? a : Number(m[2]);
+      if (!intIn(a, 1, TOTAL) || !intIn(b, 1, TOTAL)) return null;
+      for (let n = Math.min(a, b); n <= Math.max(a, b); n++) out.push(n);
+    }
+    return out.length ? out : null;
+  }
+  function applyRange(sold) {
+    const numbers = parseRange(els.range.value);
+    els.range.setAttribute("aria-invalid", numbers ? "false" : "true");
+    els.rangeError.textContent = numbers ? "" : t("rangeError", TOTAL);
+    if (!numbers) return els.range.focus();
+    els.range.value = "";
+    markTickets(numbers, sold);
+  }
+  els.allSold.addEventListener("click", () => markTickets(allTickets(), true));
+  els.allUnsold.addEventListener("click", () => markTickets(allTickets(), false));
+  els.rangeSold.addEventListener("click", () => applyRange(true));
+  els.rangeUnsold.addEventListener("click", () => applyRange(false));
+  els.salesBtn.addEventListener("click", () => {
+    if (busy() || (!state.salesClosed && tooFew())) return;
+    state.salesClosed = !state.salesClosed;
+    changed();
+    if (state.salesClosed) els.drawBtn.focus(); // so Space draws rather than reopening sales
+  });
+
+  /* ---------- Winner stubs (one per prize, 1st at the top) ---------- */
+  let stubs = [];
+  const el = (tag, className, text) => {
+    const e = document.createElement(tag);
+    if (className) e.className = className;
+    if (text !== undefined) e.textContent = text;
+    return e;
+  };
+  function buildStubs() {
+    els.stubs.textContent = "";
+    els.stubs.classList.toggle("compact", WINNERS > 6);
+    els.stubs.classList.toggle("two", WINNERS > 10);
+    stubs = Array.from({ length: WINNERS }, (_, i) => {
+      const li = el("li", "stub");
+      const rank = el("div", "rank"), top = el("span"), body = el("div", "body");
+      const parts = { li, suffix: document.createTextNode(""), word: el("span", "word"), num: el("div", "num"), prize: el("div", "prize-name"), buyer: el("div", "buyer") };
+      top.append(el("b", "", i + 1), parts.suffix);
+      rank.append(top, parts.word);
+      body.append(parts.num, parts.prize, parts.buyer);
+      li.append(rank, body);
+      els.stubs.appendChild(li);
+      return parts;
+    });
+  }
+
+  /* ---------- Render ---------- */
+  const setText = (node, text) => { if (node.textContent !== text) node.textContent = text; };
+
+  function statusText() {
+    if (spinning) return t("statusDrawing", ord(state.pending.prize));
+    if (tooFew()) return t("statusTooFew", WINNERS);
+    const last = lastWinner(), next = nextPrize(), voided = voidAwaitingRedraw();
+    const parts = [];
+    if (voided) {
+      parts.push(t("statusVoided", voided.ticket, ord(voided.prize)));
+    } else if (last) {
+      parts.push(WINNERS === 1
+        ? t("statusWinsOne", withBuyer(last.ticket), prizeName(last.prize))
+        : t("statusWins", withBuyer(last.ticket), ord(last.prize), prizeName(last.prize)));
+      if (isDone() && WINNERS > 1) parts.push(t("statusAllDone", WINNERS));
+    } else {
+      parts.push(WINNERS === 1 ? t("statusReadyOne", soldCount()) : t("statusReady", soldCount(), ord(next)));
+    }
+    if (!isDone() && started() && !eligible().length) parts.push(t("statusExhausted"));
+    return parts.join(" ");
+  }
+
+  function render() {
+    const locked = boardLocked();
+    const done = isDone();
+    const next = nextPrize();
+
+    els.grid.classList.toggle("locked", locked);
+    els.grid.setAttribute("aria-label", t("gridLabel", TOTAL));
+    for (let n = 1; n <= TOTAL; n++) {
+      const c = cells[n];
+      const w = winnerOf(n);
+      const voided = isVoided(n);
+      const ex = state.excluded.has(n);
+      c.classList.toggle("excluded", ex);
+      c.classList.toggle("drawn", !!w);
+      c.classList.toggle("voided", voided);
+      if (w) c.dataset.rank = badge(w.prize); else delete c.dataset.rank;
+      const label = w ? t("cellWin", n, ord(w.prize)) : voided ? t("cellVoid", n) : ex ? t("cellUnsold", n) : t("cellIn", n);
+      const name = state.names[n];
+      c.setAttribute("aria-label", name ? `${label}, ${name}` : label);
+      if (name) c.title = name; else c.removeAttribute("title");
+      if (!locked) c.setAttribute("aria-pressed", ex ? "true" : "false"); else c.removeAttribute("aria-pressed");
+      c.tabIndex = locked ? -1 : 0;
+    }
+    if (locked) els.grid.firstChild.tabIndex = 0;
+
+    stubs.forEach((s, i) => {
+      const prize = i + 1;
+      const w = winnerFor(prize);
+      s.li.classList.toggle("filled", !!w);
+      s.li.classList.toggle("next", prize === next && !spinning);
+      s.suffix.textContent = ord(prize).slice(String(prize).length);
+      s.word.textContent = t("prizeWord");
+      s.num.textContent = w ? w.ticket : "—";
+      s.prize.textContent = prizeName(prize);
+      s.prize.hidden = !prizeName(prize);
+      s.buyer.textContent = (w && state.names[w.ticket]) || "";
+      s.buyer.hidden = !s.buyer.textContent;
+    });
+    els.winnersHead.textContent = WINNERS === 1 ? t("winner") : t("winnersN", WINNERS);
+
+    const hasResults = state.winners.length > 0 || state.voided.length > 0;
+    els.exportRow.hidden = !hasResults;
+    els.copyBtn.disabled = els.csvBtn.disabled = spinning;
+
+    els.count.textContent = t("inDraw", soldCount() - state.voided.length);
+    els.hint.textContent = t(locked ? "hintLocked" : "hintOpen");
+    els.bulk.hidden = locked;
+    if (locked) els.rangeError.textContent = "";
+    els.allSold.disabled = state.excluded.size === 0;
+    els.allUnsold.disabled = state.excluded.size === TOTAL;
+    els.legendVoid.hidden = state.voided.length === 0;
+    els.hint.hidden = els.namesBtn.hidden = state.salesClosed;
+    els.salesBtn.textContent = t(state.salesClosed ? "reopenSales" : "closeSales");
+    els.salesBtn.hidden = busy();
+    els.salesBtn.disabled = !state.salesClosed && tooFew();
+
+    // aria-disabled (not disabled) keeps these focusable; the click handlers refuse to act.
+    els.drawBtn.setAttribute("aria-disabled", String(!canDraw() || auto !== null));
+    els.drawBtn.textContent = done ? t("allDrawnBtn", WINNERS)
+      : spinning ? t("drawing")
+      : WINNERS === 1 ? t("drawOne") : t("drawNth", ord(next));
+    els.autoStart.hidden = !state.autoOn || auto !== null || done;
+    els.autoStart.setAttribute("aria-disabled", String(!canDraw()));
+    els.autoPanel.hidden = auto === null;
+    updateCountdown();
+    els.redrawBtn.hidden = busy() || state.winners.length === 0;
+    els.settingsBtn.disabled = els.resetBtn.disabled = els.namesBtn.disabled = busy();
+
+    els.status.classList.toggle("win", !spinning && state.winners.length > 0 && !voidAwaitingRedraw());
+    setText(els.status, [notice, statusText()].filter(Boolean).join(" "));
+
+    els.muteBtn.setAttribute("aria-pressed", state.muted ? "true" : "false");
+    els.muteBtn.querySelector("span").textContent = t(state.muted ? "soundOff" : "soundOn");
+    els.muteBtn.querySelector(".wave").style.display = state.muted ? "none" : "";
+    els.muteBtn.querySelector(".x").style.display = state.muted ? "" : "none";
+    els.fsBtn.querySelector("span").textContent = t(document.fullscreenElement ? "exitFullscreen" : "fullscreen");
+    document.title = displayTitle();
+    if (document.activeElement !== els.title) setText(els.title, displayTitle());
+  }
+
+  function applyLanguage() {
+    document.documentElement.lang = state.lang;
+    document.querySelectorAll("[data-i18n]").forEach(n => { n.textContent = t(n.dataset.i18n); });
+    document.querySelectorAll("[data-i18n-label]").forEach(n => n.setAttribute("aria-label", t(n.dataset.i18nLabel)));
+    els.rangeError.textContent = "";
+  }
+
+  /* ---------- Reel ---------- */
+  let visible = ["", "?", ""];
+  let itemH = 0, reelPos = 1;
+  function buildStrip(items, landedIdx = -1) {
+    els.strip.textContent = "";
+    const frag = document.createDocumentFragment();
+    items.forEach((v, i) => {
+      const d = document.createElement("div");
+      d.className = "reel-item" + (v === "?" ? " idle" : "") + (i === landedIdx ? " landed" : "");
+      d.textContent = v;
+      frag.appendChild(d);
+    });
+    els.strip.appendChild(frag);
+    measure();
+  }
+  function measure() {
+    const first = els.strip.firstElementChild;
+    itemH = first ? first.getBoundingClientRect().height : 0;
+    setPos(reelPos);
+  }
+  function setPos(idx) {
+    reelPos = idx;
+    els.strip.style.transform = `translate3d(0, ${-(idx - 1) * itemH}px, 0)`;
+  }
+  window.addEventListener("resize", measure);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(measure);
+
+  function showIdle() {
+    const last = lastWinner();
+    visible = last ? ["", String(last.ticket), ""] : ["", "?", ""];
+    reelPos = 1;
+    buildStrip(visible, last ? 1 : -1);
+  }
+
+  /* ---------- Draw ---------- */
+  function draw() {
+    if (!canDraw()) return;
+    const pool = eligible();
+    unlockAudio();
+
+    const winner = pool[secureInt(pool.length)];
+    spinning = true;
+    notice = "";
+    state.pending = { ticket: winner, prize: nextPrize(), at: Date.now() };
+    save(); // saved before the spin, so a refresh can't be used to re-roll
+
+    // Filler numbers for the reel, drawn from tickets still in play so the spin looks honest.
+    const fillPool = pool.length > 1 ? pool.filter(n => n !== winner) : pool;
+    const FILL = reduceMotion ? 14 : state.spinSecs * 8;
+    const fillers = [];
+    for (let i = 0; i < FILL; i++) {
+      let n;
+      do { n = fillPool[secureInt(fillPool.length)]; } while (fillPool.length > 2 && String(n) === fillers[i - 1]);
+      fillers.push(String(n));
+    }
+    const after = String(fillPool[secureInt(fillPool.length)]);
+    const items = [...visible, ...fillers, String(winner), after];
+    const target = visible.length + FILL; // index of the winner in the strip
+
+    els.marquee.classList.add("spinning");
+    els.marquee.classList.remove("won");
+    render();
+
+    reelPos = 1;
+    buildStrip(items);
+
+    const duration = reduceMotion ? 1400 : state.spinSecs * 1000;
+    const start = performance.now();
+    const ease = p => 1 - Math.pow(1 - p, 3.2); // fast start, long dramatic crawl at the end
+    let lastItem = 1, lastT = start, lastIdx = 1;
+
+    function frame(now) {
+      const p = Math.max(0, Math.min(1, (now - start) / duration));
+      const idx = 1 + ease(p) * (target - 1);
+      setPos(idx);
+
+      if (!reduceMotion) {
+        const dt = Math.max(1, now - lastT);
+        const speed = (idx - lastIdx) / dt * 1000; // items per second
+        els.strip.style.filter = speed > 6 ? `blur(${Math.min(5, (speed - 6) / 4).toFixed(1)}px)` : "none";
+        lastT = now; lastIdx = idx;
+      }
+      const passed = Math.round(idx);
+      if (passed !== lastItem) { lastItem = passed; tick(p); }
+
+      if (p < 1) requestAnimationFrame(frame);
+      else land(items, target);
+    }
+    requestAnimationFrame(frame);
+  }
+
+  function land(items, target) {
+    els.strip.style.filter = "none";
+    visible = [items[target - 1], items[target], items[target + 1]];
+    reelPos = 1;
+    buildStrip(visible, 1);
+
+    const result = state.pending;
+    state.winners.push(result);
+    state.pending = null;
+    spinning = false;
+    save();
+    els.marquee.classList.remove("spinning");
+    void els.marquee.offsetWidth;
+    els.marquee.classList.add("won");
+
+    notice = "";
+    if (auto) {
+      if (canDraw()) scheduleNext(); else stopAuto();
+    }
+    render();
+
+    const stub = stubs[result.prize - 1].li;
+    stub.classList.remove("fresh"); void stub.offsetWidth; stub.classList.add("fresh");
+    const cell = cells[result.ticket];
+    cell.classList.remove("flash"); void cell.offsetWidth; cell.classList.add("flash");
+
+    const final = isDone();
+    fanfare(final);
+    const r = els.marquee.getBoundingClientRect();
+    burst(r.left + r.width / 2, r.top + r.height / 2, final ? 260 : 150);
+    if (final && !reduceMotion) {
+      setTimeout(() => burst(r.left + r.width * 0.15, r.top + r.height * 0.3, 120), 450);
+      setTimeout(() => burst(r.left + r.width * 0.85, r.top + r.height * 0.3, 120), 750);
+    }
+  }
+
+  els.drawBtn.addEventListener("click", () => { if (!auto) draw(); });
+
+  /* ---------- Auto draw ---------- */
+  function startAuto() {
+    if (auto || !state.autoOn || !canDraw()) return;
+    auto = { timer: 0, deadline: 0 };
+    draw();
+    notice = t("autoStarted");
+    render();
+    els.autoCancel.focus();
+  }
+  function scheduleNext() {
+    clearInterval(auto.timer);
+    auto.deadline = performance.now() + state.autoSecs * 1000;
+    auto.timer = setInterval(() => {
+      if (performance.now() < auto.deadline) return updateCountdown();
+      clearInterval(auto.timer);
+      auto.deadline = 0;
+      draw();
+    }, 200);
+  }
+  function updateCountdown() {
+    if (!auto) return;
+    setText(els.countdown, spinning || !auto.deadline ? t("autoRunning")
+      : t("autoNext", Math.max(1, Math.ceil((auto.deadline - performance.now()) / 1000))));
+  }
+  function stopAuto() {
+    if (!auto) return;
+    clearInterval(auto.timer);
+    const hadFocus = document.activeElement === els.autoCancel;
+    auto = null;
+    if (hadFocus) els.drawBtn.focus();
+  }
+  function cancelAuto() {
+    stopAuto(); // a spin already under way finishes and counts
+    notice = t("autoCancelled");
+    render();
+    els.drawBtn.focus();
+  }
+  els.autoStart.addEventListener("click", startAuto);
+  els.autoCancel.addEventListener("click", cancelAuto);
+
+  /* ---------- Audio (Web Audio, no files) ---------- */
+  let actx = null, lastTick = 0;
+  function unlockAudio() {
+    if (state.muted) return;
+    try {
+      if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
+      if (actx.state === "suspended") actx.resume();
+    } catch (e) { actx = null; }
+  }
+  function tone(freq, when, dur, type = "triangle", vol = 0.12) {
+    const o = actx.createOscillator(), g = actx.createGain();
+    o.type = type; o.frequency.setValueAtTime(freq, when);
+    g.gain.setValueAtTime(0.0001, when);
+    g.gain.exponentialRampToValueAtTime(vol, when + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, when + dur);
+    o.connect(g).connect(actx.destination);
+    o.start(when); o.stop(when + dur + 0.02);
+  }
+  function tick(progress) {
+    if (state.muted || !actx) return;
+    const now = actx.currentTime;
+    if (now - lastTick < 0.028) return; // keep fast ticks from turning into a buzz
+    lastTick = now;
+    // Pitch climbs as the reel slows, adding tension near the end.
+    tone(900 + progress * 900, now, 0.045, "square", 0.05);
+  }
+  function fanfare(final) {
+    if (state.muted || !actx) return;
+    const start = actx.currentTime + 0.02;
+    const notes = final ? [523.25, 659.25, 783.99, 1046.5, 783.99, 1046.5] : [523.25, 659.25, 783.99, 1046.5];
+    notes.forEach((f, i) => {
+      const last = i === notes.length - 1;
+      tone(f, start + i * 0.12, last ? 0.9 : 0.16, "triangle", 0.16);
+      tone(f * 2, start + i * 0.12, last ? 0.6 : 0.1, "sine", 0.04);
+    });
+    // Sparkle on top
+    for (let i = 0; i < 6; i++) tone(2000 + Math.random() * 2000, start + 0.45 + i * 0.06, 0.12, "sine", 0.03);
+  }
+  function toggleMute() {
+    state.muted = !state.muted;
+    if (!state.muted) unlockAudio();
+    save(); render();
+  }
+  els.muteBtn.addEventListener("click", toggleMute);
+
+  /* ---------- Confetti ---------- */
+  const ctx = els.confetti.getContext("2d");
+  const COLORS = ["#FFC83D", "#FF4F8B", "#3CE0C8", "#8C7BFF", "#FFFFFF", "#FF8A3D"];
+  let parts = [], running = false;
+  function sizeCanvas() {
+    const dpr = window.devicePixelRatio || 1;
+    els.confetti.width = innerWidth * dpr; els.confetti.height = innerHeight * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  sizeCanvas(); window.addEventListener("resize", sizeCanvas);
+  function burst(x, y, count) {
+    if (reduceMotion) count = Math.round(count / 4);
+    for (let i = 0; i < count; i++) {
+      const a = Math.random() * Math.PI * 2, s = 4 + Math.random() * 11;
+      parts.push({
+        x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 6,
+        w: 6 + Math.random() * 7, h: 4 + Math.random() * 6,
+        r: Math.random() * 6.28, vr: (Math.random() - 0.5) * 0.4,
+        c: COLORS[(Math.random() * COLORS.length) | 0], life: 0, round: Math.random() < 0.25
+      });
+    }
+    if (!running) { running = true; requestAnimationFrame(step); }
+  }
+  let prev = 0;
+  function step(now) {
+    const dt = prev ? Math.min(2.5, (now - prev) / 16.67) : 1; prev = now;
+    ctx.clearRect(0, 0, innerWidth, innerHeight);
+    parts = parts.filter(p => p.y < innerHeight + 40 && p.life < 360);
+    for (const p of parts) {
+      p.vy += 0.32 * dt; p.vx *= Math.pow(0.985, dt); p.vy *= Math.pow(0.99, dt);
+      p.x += p.vx * dt; p.y += p.vy * dt; p.r += p.vr * dt; p.life += dt;
+      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.r);
+      ctx.fillStyle = p.c;
+      ctx.globalAlpha = Math.min(1, (360 - p.life) / 60);
+      if (p.round) { ctx.beginPath(); ctx.arc(0, 0, p.h / 2, 0, 6.28); ctx.fill(); }
+      else ctx.fillRect(-p.w / 2, -p.h / 2 * Math.abs(Math.cos(p.r * 2)), p.w, p.h * Math.abs(Math.cos(p.r * 2)) + 1);
+      ctx.restore();
+    }
+    if (parts.length) requestAnimationFrame(step);
+    else { running = false; prev = 0; ctx.clearRect(0, 0, innerWidth, innerHeight); }
+  }
+
+  /* ---------- Full screen ---------- */
+  function toggleFs() {
+    if (!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {});
+    else document.exitFullscreen?.();
+  }
+  els.fsBtn.addEventListener("click", toggleFs);
+  document.addEventListener("fullscreenchange", render);
+  if (!document.documentElement.requestFullscreen) els.fsBtn.hidden = true;
+
+  /* ---------- Dialogs ---------- */
+  // Buttons are wired directly (no form submission), so the dialogs work even inside
+  // sandboxed previews that block forms.
+  let opener = null;
+  function openModal(dialog, from, focusOn) {
+    opener = from;
+    try { dialog.showModal(); } catch (e) { dialog.setAttribute("open", ""); }
+    focusOn.focus();
+  }
+  function closeModal(dialog) {
+    if (typeof dialog.close === "function" && dialog.open) dialog.close();
+    dialog.removeAttribute("open");
+    (opener && !opener.hidden ? opener : els.drawBtn).focus();
+  }
+  function wireDialog(dialog, cancelBtn, closeOnBackdrop) {
+    cancelBtn.addEventListener("click", () => closeModal(dialog));
+    // Escape key closes it
+    dialog.addEventListener("cancel", e => { e.preventDefault(); closeModal(dialog); });
+    dialog.addEventListener("keydown", e => { if (e.key === "Escape") { e.preventDefault(); closeModal(dialog); } });
+    // Clicking the dimmed backdrop (outside the box) closes it
+    if (closeOnBackdrop) dialog.addEventListener("click", e => {
+      if (e.target !== dialog) return;
+      const r = dialog.getBoundingClientRect();
+      if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) closeModal(dialog);
+    });
+  }
+  wireDialog(els.resetDialog, els.resetCancel, true);
+  wireDialog(els.redrawDialog, els.redrawCancel, true);
+  wireDialog(els.namesDialog, els.namesCancel, false); // a stray click must not discard typed names
+  wireDialog(els.settingsDialog, els.settingsCancel, false);
+
+  /* ---------- Reset with confirmation ---------- */
+  els.resetBtn.addEventListener("click", () => {
+    if (busy()) return;
+    els.resetTicketsKeep.checked = true;
+    els.resetNames.checked = false;
+    const drawn = [...state.winners, ...state.voided].map(w => w.ticket);
+    els.resetMsg.textContent = drawn.length ? t("resetMsgSome", drawn.join(", ")) : t("resetMsgNone");
+    openModal(els.resetDialog, els.resetBtn, els.resetCancel);
+  });
+  els.resetConfirm.addEventListener("click", () => {
+    state.winners = [];
+    state.voided = [];
+    state.pending = null;
+    state.salesClosed = false;
+    const tickets = els.resetDialog.querySelector('input[name="resetTickets"]:checked').value;
+    if (tickets === "sold") state.excluded.clear();
+    if (tickets === "unsold") state.excluded = new Set(allTickets());
+    if (els.resetNames.checked) state.names = {};
+    els.marquee.classList.remove("won", "spinning");
+    showIdle();
+    changed();
+    closeModal(els.resetDialog);
+  });
+
+  /* ---------- Redraw an absent winner ---------- */
+  els.redrawBtn.addEventListener("click", () => {
+    const last = lastWinner();
+    if (busy() || !last) return;
+    const possible = eligible().length > 0;
+    els.redrawMsg.textContent = possible ? t("redrawMsg", withBuyer(last.ticket), ord(last.prize)) : t("redrawNone");
+    els.redrawConfirm.hidden = !possible;
+    openModal(els.redrawDialog, els.redrawBtn, els.redrawCancel);
+  });
+  els.redrawConfirm.addEventListener("click", () => {
+    if (busy() || !lastWinner() || !eligible().length) return closeModal(els.redrawDialog);
+    const w = state.winners.pop();
+    state.voided.push({ ...w, voidedAt: Date.now() });
+    els.marquee.classList.remove("won");
+    save(); showIdle();
+    notice = "";
+    render();
+    opener = els.drawBtn;
+    closeModal(els.redrawDialog);
+  });
+
+  /* ---------- Buyer names ---------- */
+  els.namesBtn.addEventListener("click", () => {
+    if (busy()) return;
+    els.namesText.value = Object.keys(state.names).map(Number).sort((a, b) => a - b).map(n => `${n} ${state.names[n]}`).join("\n");
+    els.namesError.textContent = "";
+    openModal(els.namesDialog, els.namesBtn, els.namesText);
+  });
+  els.namesSave.addEventListener("click", () => {
+    const names = {};
+    const lines = els.namesText.value.split("\n");
+    for (let i = 0; i < lines.length; i++) {
+      const line = lines[i].trim();
+      if (!line) continue;
+      const m = line.match(/^(\d+)(?:\s*[.,;:)\-–]\s*|\s+)(\S.*)$/);
+      const n = m && Number(m[1]);
+      const err = !m ? t("namesBadLine", i + 1)
+        : !intIn(n, 1, TOTAL) ? t("namesBadTicket", i + 1, TOTAL)
+        : names[n] ? t("namesDuplicate", i + 1, n) : "";
+      if (err) { els.namesError.textContent = err; return; }
+      names[n] = m[2].slice(0, MAX_NAME);
+    }
+    state.names = names;
+    changed();
+    closeModal(els.namesDialog);
+  });
+
+  /* ---------- Settings ---------- */
+  let prizeDraft = [];
+  function buildPrizeFields() {
+    const w = Number(els.setWinners.value);
+    if (!intIn(w, 1, MAX_WINNERS)) return;
+    els.prizeFields.textContent = "";
+    for (let i = 0; i < w; i++) {
+      const label = el("label", "field text");
+      const input = el("input");
+      input.type = "text";
+      input.maxLength = MAX_NAME;
+      input.value = prizeDraft[i] || "";
+      input.addEventListener("input", () => { prizeDraft[i] = input.value; });
+      label.append(el("span", "", t("prizeField", ord(i + 1))), input);
+      els.prizeFields.appendChild(label);
+    }
+  }
+  els.setWinners.addEventListener("input", buildPrizeFields);
+  els.settingsBtn.addEventListener("click", () => {
+    if (busy()) return;
+    const locked = started();
+    els.setLang.value = state.lang;
+    els.setTickets.value = TOTAL;
+    els.setWinners.value = WINNERS;
+    els.setOrder.value = state.order;
+    els.setSpin.value = state.spinSecs;
+    els.setAuto.checked = state.autoOn;
+    els.setAutoSecs.value = state.autoSecs;
+    els.setTickets.disabled = els.setWinners.disabled = els.setOrder.disabled = locked;
+    prizeDraft = state.prizes.slice();
+    buildPrizeFields();
+    els.settingsError.textContent = "";
+    els.settingsNote.textContent = t(locked ? "settingsLocked" : "settingsOpen");
+    openModal(els.settingsDialog, els.settingsBtn, els.setLang);
+  });
+  function applySettings() {
+    if (busy()) return closeModal(els.settingsDialog);
+    const locked = started();
+    const total = locked ? TOTAL : Number(els.setTickets.value);
+    const winners = locked ? WINNERS : Number(els.setWinners.value);
+    const spin = Number(els.setSpin.value), pause = Number(els.setAutoSecs.value);
+    const err = !intIn(total, MIN_TOTAL, MAX_TOTAL) ? t("errTickets", MIN_TOTAL, MAX_TOTAL)
+      : !intIn(winners, 1, MAX_WINNERS) ? t("errWinners", 1, MAX_WINNERS)
+      : winners >= total ? t("errMore")
+      : !intIn(spin, MIN_SPIN, MAX_SPIN) ? t("errSpin", MIN_SPIN, MAX_SPIN)
+      : !intIn(pause, MIN_AUTO, MAX_AUTO) ? t("errAuto", MIN_AUTO, MAX_AUTO) : "";
+    if (err) { els.settingsError.textContent = err; return; }
+
+    const countChanged = total !== TOTAL;
+    TOTAL = total; WINNERS = winners;
+    if (!locked) state.order = els.setOrder.value === "last" ? "last" : "first";
+    state.lang = els.setLang.value === "en" ? "en" : "es";
+    state.spinSecs = spin;
+    state.autoOn = els.setAuto.checked;
+    state.autoSecs = pause;
+    state.prizes = Array.from({ length: MAX_WINNERS }, (_, i) => (prizeDraft[i] || "").trim().slice(0, MAX_NAME));
+    state.excluded = new Set([...state.excluded].filter(n => n <= TOTAL));
+    for (const n of Object.keys(state.names)) if (Number(n) > TOTAL) delete state.names[n];
+    if (countChanged || tooFew()) state.salesClosed = false;
+
+    applyLanguage(); buildGrid(); buildStubs(); showIdle();
+    changed();
+    closeModal(els.settingsDialog);
+  }
+  els.settingsApply.addEventListener("click", applySettings);
+  els.settingsDefaults.addEventListener("click", () => {
+    if (!started()) {
+      els.setTickets.value = DEFAULTS.total;
+      els.setWinners.value = DEFAULTS.winners;
+      els.setOrder.value = DEFAULTS.order;
+      buildPrizeFields();
+    }
+    els.setSpin.value = DEFAULTS.spinSecs;
+    els.setAuto.checked = DEFAULTS.autoOn;
+    els.setAutoSecs.value = DEFAULTS.autoSecs;
+    els.settingsError.textContent = "";
+  });
+  els.settingsDialog.addEventListener("keydown", e => {
+    if (e.key === "Enter" && e.target.matches("input")) { e.preventDefault(); applySettings(); }
+  });
+
+  /* ---------- Export ---------- */
+  const stamp = ms => {
+    if (!ms) return "";
+    const d = new Date(ms), p = n => String(n).padStart(2, "0");
+    return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
+  };
+  const sortedWinners = () => state.winners.slice().sort((a, b) => a.prize - b.prize);
+
+  function resultsText() {
+    const line = w => [t("lineWinner", ord(w.prize), prizeName(w.prize), w.ticket), state.names[w.ticket], stamp(w.at)].filter(Boolean).join(" — ");
+    const out = [displayTitle(), "", ...sortedWinners().map(line)];
+    if (state.voided.length) out.push("", t("voidHeading"), ...state.voided.map(line));
+    return out.join("\n");
+  }
+  function resultsCsv() {
+    const sep = state.lang === "es" ? ";" : ",";
+    // A leading apostrophe stops spreadsheets from running typed text as a formula.
+    const cell = v => {
+      let s = String(v);
+      if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+      return `"${s.replace(/"/g, '""')}"`;
+    };
+    const row = (w, status) => [displayTitle(), w.prize, prizeName(w.prize), w.ticket, state.names[w.ticket] || "", stamp(w.at), status];
+    const rows = [
+      ["colEvent", "colPrize", "colPrizeName", "colTicket", "colBuyer", "colTime", "colStatus"].map(key => t(key)),
+      ...sortedWinners().map(w => row(w, t("stWinner"))),
+      ...state.voided.map(w => row(w, t("stVoid")))
+    ];
+    return "﻿" + rows.map(r => r.map(cell).join(sep)).join("\r\n") + "\r\n";
+  }
+  function copyFallback(text) {
+    const area = el("textarea", "sr-only");
+    area.value = text;
+    document.body.appendChild(area);
+    area.select();
+    let ok = false;
+    try { ok = document.execCommand("copy"); } catch (e) { /* reported to the user below */ }
+    area.remove();
+    els.copyBtn.focus();
+    return ok;
+  }
+  els.copyBtn.addEventListener("click", async () => {
+    const text = resultsText();
+    let ok = true;
+    try { await navigator.clipboard.writeText(text); }
+    catch (e) { ok = copyFallback(text); }
+    notice = t(ok ? "copied" : "copyFailed");
+    render();
+  });
+  els.csvBtn.addEventListener("click", () => {
+    const url = URL.createObjectURL(new Blob([resultsCsv()], { type: "text/csv;charset=utf-8" }));
+    const a = el("a");
+    const slug = displayTitle().normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+    a.href = url;
+    a.download = `${slug || "raffle"}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  });
+
+  /* ---------- Editable title ---------- */
+  els.title.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); els.title.blur(); } });
+  els.title.addEventListener("input", () => {
+    state.title = els.title.textContent.trim().slice(0, MAX_TITLE) || null;
+    document.title = displayTitle();
+    save();
+  });
+  els.title.addEventListener("blur", () => { if (!els.title.textContent.trim()) els.title.textContent = displayTitle(); });
+
+  /* ---------- Keyboard shortcuts ---------- */
+  document.addEventListener("keydown", e => {
+    if (document.querySelector("dialog[open]") || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.target.closest?.("input, textarea, select, [contenteditable]")) return;
+    if (e.key === " " && !e.target.closest?.("button")) { e.preventDefault(); if (!e.repeat && !auto) draw(); }
+    else if (e.key === "m" || e.key === "M") toggleMute();
+    else if (e.key === "f" || e.key === "F") toggleFs();
+  });
+
+  /* ---------- Start ---------- */
+  load();
+  save(); // writes back migrated data and commits a pick interrupted mid-spin
+  applyLanguage();
+  buildGrid();
+  buildStubs();
+  showIdle();
+  render();
+})();
+</script>
+</body>
+</html>
