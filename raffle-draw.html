@@ -273,6 +273,11 @@
   .grid:not(.locked) .cell.held { cursor: not-allowed; }
   .board-msg { margin: .6rem 0 0; color: var(--pink); font-weight: 600; font-size: .9rem; line-height: 1.4; }
   .board-msg:empty { margin: 0; }
+  .cell-tip {
+    position: fixed; z-index: 40; width: max-content; max-width: min(16rem, calc(100% - 16px));
+    background: var(--ink); color: var(--bg); border-radius: 8px; padding: .45rem .65rem;
+    font-size: .85rem; font-weight: 600; line-height: 1.35; box-shadow: 0 8px 24px -8px #000a;
+  }
   .cell.excluded { background: var(--panel); border-color: var(--line); color: var(--muted); }
   .cell.drawn { background: var(--gold); border-color: var(--gold); color: #1C1150; font-weight: 800; }
   .cell.drawn::after {
@@ -287,6 +292,12 @@
   .legend i { width: 14px; height: 14px; border-radius: 4px; border: 1.5px solid var(--sold); background: var(--sold); }
   .legend i.ex { background: var(--panel); border-color: var(--line); }
   .legend i.dr { background: var(--gold); border-color: var(--gold); }
+  /* unsold once the draw has started: striped, so it doesn't look like a ticket you can still click */
+  .cell.excluded.blocked, .legend i.ex.blocked {
+    background: repeating-linear-gradient(45deg, var(--panel) 0 4px, color-mix(in srgb, var(--line) 70%, var(--panel)) 4px 7px);
+    border-style: dashed; border-color: var(--excluded);
+  }
+  .grid.locked .cell.blocked { cursor: not-allowed; }
   .link-btn { background: none; border: none; padding: 0; color: var(--pink); font-weight: 600; cursor: pointer; text-decoration: underline; font-size: .9rem; }
   .link-btn[hidden] { display: none; }
   .cell.voided { background: transparent; border: 2px dashed var(--pink); color: var(--pink); text-decoration: line-through; }
@@ -453,12 +464,12 @@
       <h2 id="boardHead" data-i18n="tickets">Boletos</h2>
       <span class="count" id="count"></span>
     </div>
-    <p class="hint" id="hint"></p>
+    <p class="hint" id="hint" data-i18n="hintOpen"></p>
     <div class="grid" id="grid" role="group"></div>
     <p class="board-msg" id="boardMsg" role="status"></p>
     <div class="legend">
       <span><i></i><span data-i18n="legendIn"></span></span>
-      <span><i class="ex"></i><span data-i18n="legendUnsold"></span></span>
+      <span><i class="ex" id="legendExSwatch"></i><span id="legendEx"></span></span>
       <span><i class="dr"></i><span data-i18n="legendWinner"></span></span>
       <span id="legendVoid" hidden><i class="vd"></i><span data-i18n="legendVoid"></span></span>
     </div>
@@ -501,6 +512,17 @@
     <div class="dialog-actions">
       <button type="button" class="tool" id="resetCancel" data-i18n="resetKeep"></button>
       <button type="button" class="tool btn-confirm" id="resetConfirm" data-i18n="reset"></button>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="lockDialog" aria-labelledby="lockHead" aria-describedby="lockMsg">
+  <div class="dialog-body">
+    <h3 id="lockHead" data-i18n="lockHead"></h3>
+    <p id="lockMsg" data-i18n="lockMsg"></p>
+    <div class="dialog-actions">
+      <button type="button" class="tool" id="lockReset" data-i18n="reset"></button>
+      <button type="button" class="tool btn-confirm" id="lockOk" data-i18n="lockOk"></button>
     </div>
   </div>
 </dialog>
@@ -629,6 +651,7 @@
   </div>
 </dialog>
 
+<div class="cell-tip" id="cellTip" role="tooltip" hidden></div>
 <canvas id="confetti" aria-hidden="true"></canvas>
 
 <script>
@@ -674,7 +697,11 @@
       copied: "Resultados copiados.", copyFailed: "No se pudo copiar. Usa «Descargar CSV».",
       tickets: "Boletos", inDraw: n => `${n} en el sorteo`,
       hintOpen: "Antes del primer sorteo, haz clic en un boleto para marcarlo como vendido o no vendido.",
-      hintLocked: "El tablero se bloquea al empezar a sortear. Los boletos dorados han ganado.",
+      lockHead: "Venta bloqueada", lockOk: "Entendido",
+      lockMsg: "El sorteo ya empezó, así que los boletos no vendidos ya no se pueden vender. Aún puedes editar los nombres de los boletos vendidos. Para vender más, reinicia el sorteo: se borran los ganadores, así que guarda antes una copia en «Datos» si la necesitas.",
+      cellBlocked: n => `Boleto ${n}, no vendido y bloqueado`,
+      tipBlocked: n => `El boleto ${n} no se vendió. Está bloqueado porque el sorteo ya empezó.`,
+      legendBlocked: "No vendido (bloqueado)",
       gridLabel: n => `Boletos del 1 al ${n}`,
       cellWin: (n, o) => `Boleto ${n}, ganador del ${o} premio`, cellUnsold: n => `Boleto ${n}, no vendido`,
       cellIn: n => `Boleto ${n}, vendido`, cellVoid: n => `Boleto ${n}, anulado`,
@@ -776,7 +803,11 @@
       copied: "Results copied.", copyFailed: "Couldn’t copy. Use “Download CSV” instead.",
       tickets: "Tickets", inDraw: n => `${n} in the draw`,
       hintOpen: "Before the first draw, click a ticket to mark it sold or unsold.",
-      hintLocked: "The board is locked once drawing starts. Gold tickets have won.",
+      lockHead: "Sales are locked", lockOk: "Got it",
+      lockMsg: "The draw has started, so unsold tickets can no longer be sold. You can still edit the buyer names of sold tickets. To sell more, reset the raffle: this erases the winners, so save a copy from “Data” first if you need one.",
+      cellBlocked: n => `Ticket ${n}, unsold and locked`,
+      tipBlocked: n => `Ticket ${n} wasn’t sold. It’s locked because the draw has started.`,
+      legendBlocked: "Unsold (locked)",
       gridLabel: n => `Tickets 1 to ${n}`,
       cellWin: (n, o) => `Ticket ${n}, ${o} prize winner`, cellUnsold: n => `Ticket ${n}, unsold`,
       cellIn: n => `Ticket ${n}, sold`, cellVoid: n => `Ticket ${n}, voided`,
@@ -864,7 +895,7 @@
   const $ = id => document.getElementById(id);
   const els = {};
   ["title", "strip", "marquee", "drawBtn", "autoStart", "autoPanel", "countdown", "autoCancel", "status", "redrawBtn",
-    "winnersHead", "stubs", "exportRow", "copyBtn", "csvBtn", "count", "hint", "grid", "boardMsg", "legendVoid", "namesBtn", "salesBtn",
+    "winnersHead", "stubs", "exportRow", "copyBtn", "csvBtn", "count", "hint", "lockDialog", "lockReset", "lockOk", "cellTip", "grid", "boardMsg", "legendEx", "legendExSwatch", "legendVoid", "namesBtn", "salesBtn",
     "dataBtn", "dataDialog", "dataMain", "dataTxt", "dataJson", "dataCopy", "dataDownload", "dataChoose", "dataFile", "dataText",
     "dataMsg", "dataClose", "dataImport", "dataConfirm", "compareBody", "confirmBackup", "confirmReplace", "confirmCancel",
     "namesNote", "storageWarn", "muteBtn", "settingsBtn",
@@ -960,8 +991,9 @@
       }
     }
     addWinner(d.pending); // the page was closed or refreshed mid-spin: that pick stands
-    // Once a draw has results, changing sales would change who is in it, so older data is left alone.
-    if (!state.winners.length && !state.voided.length) sellNamed();
+    // Once a draw has results, sales stay closed and tickets are left alone: changing them would change who is in it.
+    if (state.winners.length || state.voided.length) state.salesClosed = true;
+    else sellNamed();
   }
   // A ticket with a buyer's name counts as sold.
   const sellNamed = () => Object.keys(state.names).forEach(n => state.excluded.delete(Number(n)));
@@ -1036,7 +1068,7 @@
       c.type = "button";
       c.className = "cell";
       c.textContent = n;
-      c.addEventListener("click", () => toggleExcluded(n));
+      c.addEventListener("click", () => isBlocked(n) ? showTip(n) : toggleExcluded(n));
       frag.appendChild(c);
       cells[n] = c;
     }
@@ -1047,6 +1079,8 @@
   // a repeated message needs to differ, or screen readers stay quiet
   const say = (node, text) => { node.textContent = text && node.textContent === text ? `${text}\u00A0` : text; };
   const isHeld = n => !!state.names[n] && !state.excluded.has(n); // sold to a named buyer
+  // unsold with the draw under way, so it can't be sold until a reset
+  const isBlocked = n => started() && state.excluded.has(n) && !winnerOf(n) && !isVoided(n);
   function toggleExcluded(n) {
     if (boardLocked()) return;
     if (isHeld(n)) {
@@ -1061,11 +1095,78 @@
 
   const allTickets = () => Array.from({ length: TOTAL }, (_, i) => i + 1);
   els.salesBtn.addEventListener("click", () => {
-    if (busy() || (!state.salesClosed && tooFew())) return;
+    if (busy()) return;
+    // once the draw has started, reopening only explains why it can't be done
+    if (started()) return openModal(els.lockDialog, els.salesBtn, els.lockOk);
+    if (!state.salesClosed && tooFew()) return;
     state.salesClosed = !state.salesClosed;
     changed();
     if (state.salesClosed) els.drawBtn.focus(); // so Space draws rather than reopening sales
   });
+
+  /* ---------- Tooltip on locked tickets ---------- */
+  // One shared tooltip, shown on hover, keyboard focus or tap.
+  let tipFor = 0, tipTimer = 0;
+  const ticketOf = node => cells.indexOf(node.closest?.(".cell"));
+  function showTip(n) {
+    clearTimeout(tipTimer);
+    hideTip();
+    if (!isBlocked(n)) return;
+    const tip = els.cellTip, c = cells[n];
+    tipFor = n;
+    tip.textContent = t("tipBlocked", n);
+    tip.style.left = tip.style.top = "0px"; // measured away from the edges, so it isn't squeezed
+    tip.hidden = false;
+    c.setAttribute("aria-describedby", tip.id);
+    const at = c.getBoundingClientRect(), box = tip.getBoundingClientRect(), gap = 8;
+    const width = document.documentElement.clientWidth;
+    const left = Math.max(gap, Math.min(at.left + (at.width - box.width) / 2, width - box.width - gap));
+    const above = at.top - box.height - gap;
+    tip.style.left = `${left}px`;
+    tip.style.top = `${above >= gap ? above : at.bottom + gap}px`;
+  }
+  function hideTip() {
+    clearTimeout(tipTimer);
+    if (tipFor) cells[tipFor]?.removeAttribute("aria-describedby");
+    tipFor = 0;
+    els.cellTip.hidden = true;
+  }
+  // the delay lets the pointer travel from the ticket onto the tooltip
+  const hideTipSoon = () => { clearTimeout(tipTimer); tipTimer = setTimeout(hideTip, 150); };
+  els.grid.addEventListener("pointerover", e => {
+    const n = ticketOf(e.target);
+    if (e.pointerType !== "touch" && n > 0) showTip(n);
+  });
+  els.grid.addEventListener("pointerout", e => { if (e.pointerType !== "touch") hideTipSoon(); });
+  els.cellTip.addEventListener("pointerenter", () => clearTimeout(tipTimer));
+  els.cellTip.addEventListener("pointerleave", e => { if (e.pointerType !== "touch") hideTipSoon(); });
+  els.grid.addEventListener("focusin", e => { const n = ticketOf(e.target); if (n > 0) showTip(n); });
+  els.grid.addEventListener("focusout", hideTip);
+  // arrow keys step through the locked tickets, which share a single tab stop
+  els.grid.addEventListener("keydown", e => {
+    const step = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1 }[e.key];
+    const from = ticketOf(e.target);
+    if (!step || !isBlocked(from)) return;
+    e.preventDefault();
+    for (let n = from + step; n >= 1 && n <= TOTAL; n += step) {
+      if (!isBlocked(n)) continue;
+      cells[from].tabIndex = -1;
+      cells[n].tabIndex = 0;
+      cells[n].focus();
+      return;
+    }
+  });
+  document.addEventListener("pointerdown", e => { if (!els.grid.contains(e.target) && e.target !== els.cellTip) hideTip(); });
+  document.addEventListener("keydown", e => { if (e.key === "Escape") hideTip(); });
+  // follows its ticket (focusing one can scroll it into view) and goes away once that is out of sight
+  function followTip() {
+    if (!tipFor) return;
+    const at = cells[tipFor].getBoundingClientRect(), board = els.grid.getBoundingClientRect();
+    if (at.bottom < Math.max(0, board.top) || at.top > Math.min(innerHeight, board.bottom)) hideTip();
+    else showTip(tipFor);
+  }
+  window.addEventListener("scroll", followTip, { capture: true, passive: true });
+  window.addEventListener("resize", followTip);
 
   /* ---------- Winner stubs (one per prize, 1st at the top) ---------- */
   let stubs = [];
@@ -1121,6 +1222,9 @@
     const locked = boardLocked();
     const done = isDone();
     const next = nextPrize();
+    const underway = started();
+    let tabStop = 0; // the ticket that Tab reaches on a locked board
+    hideTip();
 
     els.grid.classList.toggle("locked", locked);
     els.grid.setAttribute("aria-label", t("gridLabel", TOTAL));
@@ -1129,21 +1233,24 @@
       const w = winnerOf(n);
       const voided = isVoided(n);
       const ex = state.excluded.has(n);
+      const blocked = isBlocked(n);
+      if (blocked && !tabStop) tabStop = n;
+      c.classList.toggle("blocked", blocked);
       c.classList.toggle("excluded", ex);
       c.classList.toggle("drawn", !!w);
       c.classList.toggle("voided", voided);
       if (w) c.dataset.rank = badge(w.prize); else delete c.dataset.rank;
-      const label = w ? t("cellWin", n, ord(w.prize)) : voided ? t("cellVoid", n) : ex ? t("cellUnsold", n) : t("cellIn", n);
+      const label = w ? t("cellWin", n, ord(w.prize)) : voided ? t("cellVoid", n) : blocked ? t("cellBlocked", n) : ex ? t("cellUnsold", n) : t("cellIn", n);
       const name = state.names[n];
       c.setAttribute("aria-label", name ? `${label}, ${name}` : label);
-      if (name) c.title = name; else c.removeAttribute("title");
+      if (name && !blocked) c.title = name; else c.removeAttribute("title");
       if (!locked) c.setAttribute("aria-pressed", ex ? "false" : "true"); else c.removeAttribute("aria-pressed");
       const held = !locked && isHeld(n);
       c.classList.toggle("held", held);
-      if (held) c.setAttribute("aria-disabled", "true"); else c.removeAttribute("aria-disabled");
+      if (held || blocked) c.setAttribute("aria-disabled", "true"); else c.removeAttribute("aria-disabled");
       c.tabIndex = locked ? -1 : 0;
     }
-    if (locked) els.grid.firstChild.tabIndex = 0;
+    if (locked) cells[tabStop || 1].tabIndex = 0;
 
     stubs.forEach((s, i) => {
       const prize = i + 1;
@@ -1165,10 +1272,12 @@
     els.copyBtn.disabled = els.csvBtn.disabled = spinning;
 
     els.count.textContent = t("inDraw", soldCount() - state.voided.length);
-    els.hint.textContent = t(locked ? "hintLocked" : "hintOpen");
     if (locked) els.boardMsg.textContent = "";
     els.legendVoid.hidden = state.voided.length === 0;
-    els.hint.hidden = els.namesBtn.hidden = state.salesClosed;
+    els.legendEx.textContent = t(underway ? "legendBlocked" : "legendUnsold");
+    els.legendExSwatch.classList.toggle("blocked", underway);
+    els.hint.hidden = state.salesClosed;
+    els.namesBtn.hidden = state.salesClosed && !underway; // after the first draw the names stay editable
     els.salesBtn.textContent = t(state.salesClosed ? "reopenSales" : "closeSales");
     els.salesBtn.hidden = busy();
     els.salesBtn.disabled = !state.salesClosed && tooFew();
@@ -1486,7 +1595,7 @@
     dialog.removeAttribute("open");
     // a button inside the closed side panel can't take focus, so hand it to the menu button
     const back = els.menuDialog.contains(opener) ? els.menuBtn : opener;
-    (back && !back.hidden ? back : els.drawBtn).focus();
+    (back && !back.disabled && !back.closest("[hidden]") ? back : els.drawBtn).focus();
   }
   function wireDialog(dialog, cancelBtn, closeOnBackdrop, onEscape = () => closeModal(dialog)) {
     cancelBtn.addEventListener("click", () => closeModal(dialog));
@@ -1502,6 +1611,7 @@
   }
   wireDialog(els.resetDialog, els.resetCancel, true);
   wireDialog(els.redrawDialog, els.redrawCancel, true);
+  wireDialog(els.lockDialog, els.lockOk, true);
   wireDialog(els.namesDialog, els.namesCancel, false); // a stray click must not discard typed names
   wireDialog(els.settingsDialog, els.settingsCancel, false);
 
@@ -1555,14 +1665,19 @@
   }
   els.resetNames.addEventListener("change", () => { clearNamesChosen = els.resetNames.checked; });
   els.resetDialog.querySelectorAll('input[name="resetTickets"]').forEach(r => r.addEventListener("change", syncResetNames));
-  els.resetBtn.addEventListener("click", () => {
+  function openReset(from) {
     if (busy()) return;
     els.resetTicketsKeep.checked = true;
     clearNamesChosen = false;
     syncResetNames();
     const drawn = [...state.winners, ...state.voided].map(w => w.ticket);
     els.resetMsg.textContent = drawn.length ? t("resetMsgSome", drawn.join(", ")) : t("resetMsgNone");
-    openModal(els.resetDialog, els.resetBtn, els.resetCancel);
+    openModal(els.resetDialog, from, els.resetCancel);
+  }
+  els.resetBtn.addEventListener("click", () => openReset(els.resetBtn));
+  els.lockReset.addEventListener("click", () => {
+    closeModal(els.lockDialog);
+    openReset(els.salesBtn);
   });
   els.resetConfirm.addEventListener("click", () => {
     state.winners = [];
